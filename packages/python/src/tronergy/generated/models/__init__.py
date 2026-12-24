@@ -50,6 +50,7 @@ from tronergy.generated.models.deposit_payment import DepositPayment
 from tronergy.generated.models.energy_price import EnergyPrice
 from tronergy.generated.models.environment import Environment
 from tronergy.generated.models.estimate import Estimate
+from tronergy.generated.models.estimate_next_step import EstimateNextStep
 from tronergy.generated.models.estimate_request import EstimateRequest
 from tronergy.generated.models.execute_request import ExecuteRequest
 from tronergy.generated.models.execute_result import ExecuteResult

@@ -20,6 +20,7 @@ import json
 from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictStr
 from typing import Any, ClassVar, Dict, List, Optional
+from tronergy.generated.models.estimate_next_step import EstimateNextStep
 from tronergy.generated.models.simulation import Simulation
 from typing import Optional, Set
 from typing_extensions import Self
@@ -44,7 +45,8 @@ class Estimate(BaseModel):
     fee_amount_sun: Optional[StrictStr] = Field(default=None, description="`trx_fee_token_pay`: the fee in sun.", alias="feeAmountSun")
     next_action: Optional[StrictStr] = Field(default=None, description="`sunswap_swap`: `sign_setup`, `sign_swap`, `wait` or `done`.", alias="nextAction")
     session_id: Optional[StrictStr] = Field(default=None, description="`sunswap_swap`: the swap session.", alias="sessionId")
-    __properties: ClassVar[List[str]] = ["ok", "chain", "mode", "estimatedCostNative", "estimatedCostUsd", "unit", "breakdown", "simulation", "quoteId", "quoteExpiresAt", "feeRecipient", "feeTokenContract", "feeAmount", "feeAmountSun", "nextAction", "sessionId"]
+    next_step: Optional[EstimateNextStep] = Field(default=None, alias="nextStep")
+    __properties: ClassVar[List[str]] = ["ok", "chain", "mode", "estimatedCostNative", "estimatedCostUsd", "unit", "breakdown", "simulation", "quoteId", "quoteExpiresAt", "feeRecipient", "feeTokenContract", "feeAmount", "feeAmountSun", "nextAction", "sessionId", "nextStep"]
 
     model_config = ConfigDict(
         populate_by_name=True,
@@ -88,6 +90,9 @@ class Estimate(BaseModel):
         # override the default output from pydantic by calling `to_dict()` of simulation
         if self.simulation:
             _dict['simulation'] = self.simulation.to_dict()
+        # override the default output from pydantic by calling `to_dict()` of next_step
+        if self.next_step:
+            _dict['nextStep'] = self.next_step.to_dict()
         # set to None if breakdown (nullable) is None
         # and model_fields_set contains the field
         if self.breakdown is None and "breakdown" in self.model_fields_set:
@@ -120,7 +125,8 @@ class Estimate(BaseModel):
             "feeAmount": obj.get("feeAmount"),
             "feeAmountSun": obj.get("feeAmountSun"),
             "nextAction": obj.get("nextAction"),
-            "sessionId": obj.get("sessionId")
+            "sessionId": obj.get("sessionId"),
+            "nextStep": EstimateNextStep.from_dict(obj["nextStep"]) if obj.get("nextStep") is not None else None
         })
         return _obj
 

@@ -248,6 +248,21 @@ export type Estimate = {
      * `sunswap_swap`: the swap session.
      */
     sessionId?: string;
+    /**
+     * What to do with this price. Absent when the balance could not be checked, for `sunswap_swap`, and when the transaction would revert.
+     */
+    nextStep?: {
+        /**
+         * `add_trx`: your balance does not cover the price. `execute`: it does.
+         */
+        action: 'add_trx' | 'execute';
+        /**
+         * With `add_trx`: the smallest amount of TRX to add. Never below the minimum deposit of 1 TRX.
+         */
+        addAtLeastTrx?: string;
+        message: string;
+        docsUrl: string;
+    };
 };
 
 export type ContractParameter = {

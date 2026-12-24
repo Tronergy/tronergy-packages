@@ -1,6 +1,8 @@
-# Tronergy packages
+# Tronergy: TRON energy API and SDKs for USDT (TRC-20) transfers
 
-The official Tronergy API file and everything built from it. Tronergy rents TRON energy and relays signed USDT (TRC-20) transfers from wallets that hold no TRX. Documentation: https://docs.tronergy.io
+Rent TRON energy before a USDT payout, or send USDT from a wallet that holds no TRX. Official SDKs for JavaScript, Python, PHP and n8n, the [OpenAPI file](openapi/openapi.json) and a [Postman collection](postman/tronergy.postman_collection.json). Documentation: https://docs.tronergy.io
+
+A USDT transfer burns about 6.4 TRX when the recipient holds USDT and about 13 TRX when it holds none. If your wallet already has 65,000 or 131,000 free energy, it burns nothing and you do not need us.
 
 ## Try it without a key
 
@@ -41,7 +43,7 @@ This is free and places no order. `priceTrx` is the price of renting 65,000 ener
 | [packages/n8n-nodes-tronergy](packages/n8n-nodes-tronergy) | n8n node |
 | [n8n-template](n8n-template) | n8n workflow that sends a Telegram alert when the price drops, with its listing text |
 | [examples/compare-energy-cost](examples/compare-energy-cost) | Offline comparison: rent energy, burn TRX or use another provider. No API key |
-| [postman](postman) | Postman collection, to import as a file |
+| [postman](postman) | Postman collection, to import as a file. Its first folder works without a key |
 
 ## Change the API file
 
