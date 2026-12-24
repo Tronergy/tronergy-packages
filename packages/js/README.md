@@ -71,7 +71,7 @@ const { operationId } = await tronergy.usdt.send({
 const { txHash } = await tronergy.operations.wait(operationId)
 ```
 
-Before `sign` is called, the SDK checks every byte of the transaction: it must be the transfer you asked for and nothing else, with a fee limit of at most 100 TRX. When another device signs, use `usdt.build` and `usdt.submit`.
+Before `sign` is called, the SDK checks every byte of the transaction: it must be the transfer you asked for and nothing else, with a fee limit of at most 100 TRX. The clock of your computer must be right: if it is more than about 10 minutes behind, you get the error `CLOCK_MISMATCH`. When another device signs, use `usdt.build` and `usdt.submit`.
 
 ## Wait for the result
 
@@ -100,7 +100,8 @@ const delivered = await new Tronergy().checkout.waitForDelivery({ id: order.id, 
 - **Pay from your own wallet, not from an exchange.** An exchange can change the amount or send it late, and a refund goes to the wallet that paid.
 - A wrong or late amount is not delivered. Our staff refund it by hand.
 - The SDK never pays for you, and it never repeats `createOrder` on its own, because an order has no idempotency key. If the call fails without an answer, an order may exist. It costs nothing while it is unpaid, and it expires. Pay only an order you have in your hands.
-- `createOrder` throws `ORDER_MISMATCH` when the order is not for your recipient and energy. Do not pay it.
+- `order.energyAmount` is the energy you pay for. It can be higher than what you asked for, so check it and `order.amountTrx` before you pay.
+- `createOrder` throws `ORDER_MISMATCH` when the order is for another recipient or has less energy than you asked for. Do not pay it.
 - `waitForDelivery` throws `CheckoutNotDeliveredError` when there will be no delivery. Its text says if staff refund the payment: very small payments are not sent back. It throws `CheckoutExpiredError` when no payment was seen.
 
 ## All methods
@@ -138,7 +139,7 @@ The last argument of every method that sends one request:
 await tronergy.balance.get({ signal, timeoutMs: 5_000, maxRetries: 0 })
 ```
 
-Set `timeoutMs`, `maxRetries`, `baseUrl` and `fetch` for all requests in `new Tronergy({ ... })`. `baseUrl` must use `https://`, except on your own computer, and redirects are never followed, so your key goes to no other host. `timeoutMs` counts for one attempt and is 30 seconds by default.
+Set `timeoutMs`, `maxRetries`, `baseUrl` and `fetch` for all requests in `new Tronergy({ ... })`. `baseUrl` must use `https://`, except on your own computer, and redirects are never followed, so your key goes to no other host. `timeoutMs` counts for one attempt and is 30 seconds by default. `Infinity` means no limit.
 
 ### Status, headers and request ID
 

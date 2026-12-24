@@ -11,6 +11,7 @@ test('time limits and aborts still work after garbage collection', async () => {
     timeoutInBody: { TIMEOUT: 20 },
     abort: { ABORTED: 20 },
     abortWithTimeoutSignal: { ABORTED: 20 },
+    timeoutWithOwnFetch: { TIMEOUT: 20 },
     streamTimeout: { TIMEOUT: 20 },
     streamAbort: { ABORTED: 20 },
   })

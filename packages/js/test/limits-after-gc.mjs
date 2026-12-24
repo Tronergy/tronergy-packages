@@ -14,6 +14,13 @@ const { port } = server.address()
 const silent = new Tronergy({ apiKey: 'omk_test0000.local', baseUrl: `http://127.0.0.1:${port}`, maxRetries: 0 })
 const cut = new Tronergy({ apiKey: 'omk_test0000.local', baseUrl: `http://127.0.0.1:${port}/begins`, maxRetries: 0 })
 
+const own = new Tronergy({
+  apiKey: 'omk_test0000.local',
+  baseUrl: `http://127.0.0.1:${port}`,
+  maxRetries: 0,
+  fetch: (request) => fetch(request),
+})
+
 const abortLater = () => {
   const controller = new AbortController()
   setTimeout(() => controller.abort(), LIMIT_MS)
@@ -24,6 +31,7 @@ const cases = {
   timeoutInBody: () => cut.balance.get({ timeoutMs: LIMIT_MS }),
   abort: () => silent.balance.get({ signal: abortLater() }),
   abortWithTimeoutSignal: () => silent.balance.get({ signal: AbortSignal.timeout(LIMIT_MS) }),
+  timeoutWithOwnFetch: () => own.balance.get({ timeoutMs: LIMIT_MS }),
   streamTimeout: () => silent.operations.stream('x', { timeoutMs: LIMIT_MS }).next(),
   streamAbort: () => silent.operations.stream('x', { signal: abortLater() }).next(),
 }

@@ -48,7 +48,8 @@ export class Usdt {
 
   /**
    * Builds the unsigned transfer. Free. Expires after about 5 minutes. Throws `TRANSACTION_MISMATCH` when it is not
-   * exactly the transfer you asked for, with a fee limit of at most 100 TRX.
+   * exactly the transfer you asked for, with a fee limit of at most 100 TRX, and `CLOCK_MISMATCH` when the clock of
+   * this computer is more than about 10 minutes behind.
    */
   async build(transfer: UsdtTransfer, options: RequestOptions = {}): Promise<TronTransaction> {
     await checkAddresses(transfer)

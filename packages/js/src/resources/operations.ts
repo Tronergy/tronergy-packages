@@ -117,7 +117,8 @@ export class Operations {
       }
       if (signal?.aborted) throw new RequestAbortedError(signal.reason)
       if (problem instanceof TronergyError) throw problem
-      throw new ConnectionError('The stream ended before the operation was final', { cause: problem })
+      const cause = problem && this.#transport.reasonOf(problem)
+      throw new ConnectionError('The stream ended before the operation was final', { cause })
     } finally {
       closing.abort()
     }

@@ -25,6 +25,9 @@ export type SignTransaction = (transaction: TronTransaction) => Promise<object> 
  * You are about to sign this, so it must be the transfer you asked for and nothing else. The API chooses only the
  * block reference, the two times and the fee limit. With these the whole transaction is built here again, and every
  * byte must be the same. So a memo, a second call, attached TRX or anything unknown is refused.
+ *
+ * A transaction from the future is refused as well: it could be sent long after you gave up on it. A clock that is
+ * behind looks the same, so that gets an error of its own.
  */
 export async function checkedTransfer(received: unknown, transfer: UsdtTransfer): Promise<TronTransaction> {
   const { raw_data: rawData, raw_data_hex: hex, txID } = (received ?? {}) as Partial<TronTransaction>
@@ -34,7 +37,7 @@ export async function checkedTransfer(received: unknown, transfer: UsdtTransfer)
     isHex(ref_block_hash, 16) &&
     isPositive(timestamp) &&
     isPositive(expiration) &&
-    expiration <= Date.now() + MAX_LIFETIME_MS &&
+    expiration - timestamp <= MAX_LIFETIME_MS &&
     isPositive(fee_limit) &&
     fee_limit <= MAX_FEE_LIMIT_SUN
   if (isPlausible) {
@@ -62,6 +65,13 @@ export async function checkedTransfer(received: unknown, transfer: UsdtTransfer)
       number(14, timestamp) +
       number(18, fee_limit)
     if (hex === encoded && txID === (await sha256(encoded)) && isSame(rawData, expected)) {
+      if (expiration > Date.now() + MAX_LIFETIME_MS) {
+        throw new TronergyError(
+          'CLOCK_MISMATCH',
+          'This is the transfer you asked for, but its times are in the future. The clock of this computer is probably ' +
+            'more than 10 minutes behind. Set it and build the transfer again. If the clock is right, do not sign',
+        )
+      }
       return { visible: false, txID, raw_data: rawData, raw_data_hex: hex }
     }
   }

@@ -1,5 +1,5 @@
 import { ConnectionError, RateLimitError, ServerError, WaitTimeoutError } from './errors.js'
-import { type RequestOptions, sleep } from './transport.js'
+import { checkPositive, type RequestOptions, sleep } from './transport.js'
 
 export interface WaitOptions {
   /** How long to wait in total. */
@@ -26,6 +26,8 @@ interface Poll<Value> {
 /** A read that fails for a moment does not end the wait: the order is already paid. */
 export async function poll<Value>(options: Poll<Value>): Promise<Value> {
   const { timeoutMs, intervalMs, signal } = options
+  checkPositive('timeoutMs', timeoutMs)
+  checkPositive('intervalMs', intervalMs)
   const deadline = Date.now() + timeoutMs
   let last: Value | undefined
   let problem: unknown

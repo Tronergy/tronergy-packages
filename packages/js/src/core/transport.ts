@@ -19,13 +19,15 @@ const DEFAULT_MAX_RETRIES = 2
 const FIRST_RETRY_MS = 500
 const LONGEST_BACKOFF_MS = 8_000
 const LONGEST_RETRY_AFTER_MS = 60_000
+/** About 24 days. A timer with a longer time fires at once. */
+const LONGEST_TIMER_MS = 2 ** 31 - 1
 
 export interface TronergyOptions {
   /** Needed for everything except `prices` and `checkout`. Keep it on your server. */
   apiKey?: string | undefined
   /** Must start with `https://`. Only `localhost` and loopback addresses may use `http://`. */
   baseUrl?: string | undefined
-  /** Time for one attempt, 30 seconds by default. */
+  /** Time for one attempt, 30 seconds by default. `Infinity` means no limit. */
   timeoutMs?: number | undefined
   /** How often a repeatable request is sent again after 429, 5xx or a lost connection. 2 by default. */
   maxRetries?: number | undefined
@@ -86,6 +88,7 @@ export class Transport {
   constructor(options: TronergyOptions) {
     checkApiKey(options.apiKey)
     checkBaseUrl(options.baseUrl)
+    checkLimits(options)
     this.#apiKey = options.apiKey
     this.#fetch = options.fetch ?? ((input, init) => fetch(input, init))
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
@@ -140,6 +143,7 @@ export class Transport {
     const progress: Progress = { isUnclear: false, target: '' }
     try {
       this.#checkKey(policy)
+      checkLimits(options)
       const { data, error, response } = await send({
         client: this.#client,
         fetch: (input) => this.#sendWithRetries(input as Request, policy, options, progress),
@@ -170,6 +174,7 @@ export class Transport {
   /** Opens an endless answer. It has a time limit until the answer starts, and is never sent again. */
   openStream(options: RequestOptions, close: AbortSignal): CallOptions {
     this.#checkKey({ repeatable: false })
+    checkLimits(options)
     const timeoutMs = options.timeoutMs ?? this.timeoutMs
     return {
       client: this.#client,
@@ -177,7 +182,7 @@ export class Transport {
       fetch: (input) =>
         withLimits(timeoutMs, close, async (signal) => {
           const request = input as Request
-          const response = await this.#fetch(request, { signal, redirect: 'manual' })
+          const response = await this.#send(request, signal)
           refuseRedirect(response)
           if (response.ok) return response
           throw errorForResponse(response, await response.json().catch(() => undefined), targetOf(request))
@@ -213,6 +218,12 @@ export class Transport {
     }
   }
 
+  /** The limits are also on the request itself, for an own `fetch` that takes only its first argument. */
+  #send(request: Request, signal: AbortSignal): Promise<Response> {
+    const limits = { signal, redirect: 'manual' } as const
+    return this.#fetch(new Request(request, limits), limits)
+  }
+
   /** The body is read here, so that an answer that breaks off counts as a lost connection. */
   async #attempt(request: Request, options: RequestOptions, progress: Progress): Promise<Response | ConnectionError> {
     if (options.signal?.aborted) throw new RequestAbortedError(options.signal.reason)
@@ -220,14 +231,16 @@ export class Transport {
     progress.isUnclear = true
     progress.target = targetOf(request)
     try {
-      return await withLimits(options.timeoutMs ?? this.timeoutMs, options.signal, async (signal) => {
-        const response = await this.#fetch(request, { signal, redirect: 'manual' })
+      const answer = await withLimits(options.timeoutMs ?? this.timeoutMs, options.signal, async (signal) => {
+        const response = await this.#send(request, signal)
         refuseRedirect(response)
         const text = await response.text()
         const { status, statusText, headers } = response
-        if (status < 500) progress.isUnclear = wasUnclear
         return new Response(text || null, { status, statusText, headers })
       })
+      // Not inside the work above: that goes on after its time limit, and a late answer must not count.
+      if (answer.status < 500) progress.isUnclear = wasUnclear
+      return answer
     } catch (error) {
       if (error instanceof ConnectionError) return error
       if (error instanceof TronergyError) throw error
@@ -235,10 +248,18 @@ export class Transport {
     }
   }
 
-  #connectionError(cause: unknown): ConnectionError {
-    const reason = innermostText(cause)
-    const text = this.#apiKey ? reason.replaceAll(this.#apiKey, '[API key]') : reason
+  #connectionError(error: unknown): ConnectionError {
+    const cause = this.reasonOf(error)
+    const { code = '', message } = cause
+    const text = [!message.includes(code) && code, message].filter(Boolean).join(' ')
     return new ConnectionError(`The API could not be reached${text && `: ${text}`}`, { cause })
+  }
+
+  /** The error of `fetch` can hold the request and its key, so only its code and text are kept. */
+  reasonOf(error: unknown): Error & { code?: string } {
+    const hideKey = (text: string) => (this.#apiKey ? text.replaceAll(this.#apiKey, '[API key]') : text)
+    const { code, message } = innermostReason(error)
+    return Object.assign(new Error(hideKey(message)), code && { code: hideKey(code) })
   }
 }
 
@@ -260,7 +281,8 @@ async function withLimits<Result>(
       controller.abort(error)
     }
   })
-  const timer = setTimeout(() => stop(new ConnectionTimeoutError(timeoutMs)), timeoutMs)
+  const limitMs = Math.min(timeoutMs, LONGEST_TIMER_MS)
+  const timer = setTimeout(() => stop(new ConnectionTimeoutError(limitMs)), limitMs)
   const abort = () => stop(new RequestAbortedError(outer?.reason))
   outer?.addEventListener('abort', abort, { once: true })
   try {
@@ -272,12 +294,12 @@ async function withLimits<Result>(
 }
 
 /** `fetch failed` says nothing. The reason, for example `ECONNREFUSED`, is in the cause of its cause. */
-function innermostText(error: unknown): string {
+function innermostReason(error: unknown): { code: string; message: string } {
   let last = error
   while (last instanceof Error && last.cause) last = last.cause
+  if (typeof last === 'string') return { code: '', message: last }
   const { code, message } = (last ?? {}) as { code?: unknown; message?: unknown }
-  const isNew = typeof code === 'string' && !String(message).includes(code)
-  return [isNew && code, message].filter(Boolean).join(' ')
+  return { code: typeof code === 'string' ? code : '', message: typeof message === 'string' ? message : '' }
 }
 
 function targetOf({ method, url }: Request): string {
@@ -336,6 +358,18 @@ function checkApiKey(apiKey: string | undefined): void {
   }
 }
 
+function checkLimits({ timeoutMs, maxRetries }: RequestOptions): void {
+  if (timeoutMs !== undefined) checkPositive('timeoutMs', timeoutMs)
+  if (maxRetries !== undefined && !(typeof maxRetries === 'number' && maxRetries >= 0)) {
+    throw new InvalidInputError('INVALID_OPTION', 'maxRetries must be 0 or a larger number')
+  }
+}
+
+export function checkPositive(name: string, value: unknown): void {
+  if (typeof value === 'number' && value > 0) return
+  throw new InvalidInputError('INVALID_OPTION', `${name} must be a number above 0, in milliseconds`)
+}
+
 function checkBaseUrl(baseUrl = DEFAULT_BASE_URL): void {
   const url = URL.canParse(baseUrl) ? new URL(baseUrl) : undefined
   const isLocal = /^(localhost|127(\.\d+){3}|\[::1\])$/.test(url?.hostname ?? '')
@@ -364,10 +398,13 @@ export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
       clearTimeout(timer)
       reject(new RequestAbortedError(signal?.reason))
     }
-    const timer = setTimeout(() => {
-      signal?.removeEventListener('abort', stop)
-      resolve()
-    }, ms)
+    const timer = setTimeout(
+      () => {
+        signal?.removeEventListener('abort', stop)
+        resolve()
+      },
+      Math.min(ms, LONGEST_TIMER_MS),
+    )
     signal?.addEventListener('abort', stop, { once: true })
   })
 }

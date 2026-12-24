@@ -109,15 +109,19 @@ describe('the transaction to sign', () => {
     transaction.txID = txPbToTxID(encoded).replace(/^0x/, '')
   }
   const reencoded =
-    (contracts: string, { memo = '', expiresIn = FIVE_MINUTES, fee = 100_000_000, tail = '' } = {}) =>
+    (contracts: string, { memo = '', expiresIn = FIVE_MINUTES, madeIn = 0, fee = 100_000_000, tail = '' } = {}) =>
     (transaction: TronTransaction) => {
       const { raw_data: rawData } = transaction
+      rawData.timestamp = Date.now() + madeIn
       rawData.expiration = Date.now() + expiresIn
       rawData.fee_limit = fee
       const head = `0a02${rawData.ref_block_bytes}2208${rawData.ref_block_hash}40${varint(rawData.expiration)}`
       const end = `70${varint(rawData.timestamp)}9001${varint(fee)}${tail}`
       withHex(transaction, head + (memo && field('52', memo)) + contracts + end)
     }
+
+  /** What a genuine transaction looks like when the clock of this computer is behind by this much. */
+  const dated = (behindMs: number) => ({ madeIn: behindMs, expiresIn: behindMs + FIVE_MINUTES })
 
   async function build(change: (transaction: TronTransaction) => void) {
     const tamper: typeof fetch = async (input, init) => {
@@ -158,6 +162,7 @@ describe('the transaction to sign', () => {
     ['a fee limit above 100 TRX', reencoded(contract(call(GOOD)), { fee: 100_000_001 })],
     ['no fee limit', consistently((rawData) => delete rawData.fee_limit)],
     ['an expiry in 23 hours', reencoded(contract(call(GOOD)), { expiresIn: 82_800_000 })],
+    ['another payee, dated 23 hours ahead', reencoded(contract(call(EVIL)), dated(82_800_000))],
     ['a readable part with another fee limit', ({ raw_data }) => Object.assign(raw_data, { fee_limit: 1 })],
     ['a readable part with a memo', ({ raw_data }) => Object.assign(raw_data, { data: '00' })],
     ['a readable part with another expiry', ({ raw_data }) => Object.assign(raw_data, { expiration: 1 })],
@@ -166,6 +171,30 @@ describe('the transaction to sign', () => {
     ['hidden text in a field', ({ raw_data }) => Object.assign(raw_data, { ref_block_bytes: '1876\n' })],
   ])('refuses %s', async (_name, change) => {
     expect((await errorOf(build(change), TronergyError)).code).toBe('TRANSACTION_MISMATCH')
+  })
+})
+
+describe('a wrong clock on this computer', () => {
+  const transfer = { sender: TEST_WALLET.address, recipient: RECIPIENT, amount: '1' }
+  const MINUTE = 60_000
+  afterEach(() => vi.useRealTimers())
+
+  /** Asks for the genuine recorded transaction, with a clock that is ahead or behind. */
+  async function buildAt(offsetMs: number) {
+    const { raw_data: rawData } = await mock.client().usdt.build(transfer)
+    vi.useFakeTimers({ toFake: ['Date'], now: rawData.timestamp + offsetMs })
+    return mock.client().usdt.build(transfer)
+  }
+
+  test.each([-9 * MINUTE, 0, 9 * MINUTE, 60 * MINUTE])('%i ms off does not matter', async (offsetMs) => {
+    expect((await buildAt(offsetMs)).txID).toMatch(/^[0-9a-f]{64}$/)
+  })
+
+  test.each([-11 * MINUTE, -23 * 60 * MINUTE])('%i ms off is named as the reason', async (offsetMs) => {
+    const error = await errorOf(buildAt(offsetMs), TronergyError)
+    expect(error.code).toBe('CLOCK_MISMATCH')
+    expect(error.message).toMatch(/clock of this computer/)
+    expect(error.message).toContain('If the clock is right, do not sign')
   })
 })
 
@@ -191,6 +220,18 @@ describe('redirects', () => {
     const stream = tronergy.operations.stream('x')
     expect((await errorOf(stream.next(), TronergyError)).code).toBe('REDIRECTED')
     expect(received).toEqual([])
+  })
+
+  test.each<[string, typeof fetch]>([
+    ['only takes the request', (request) => fetch(request)],
+    ['makes a new request', (request) => fetch(new Request(request))],
+  ])('an own fetch that %s sends the key to no other host', async (_name, own) => {
+    for (const status of [301, 307]) {
+      const tronergy = mock.client({ baseUrl: await redirecting(status), fetch: own })
+      expect((await errorOf(tronergy.energy.rent(rental), APIError)).code).toBe('REDIRECTED')
+      expect((await errorOf(tronergy.operations.stream('x').next(), TronergyError)).code).toBe('REDIRECTED')
+      expect(received).toEqual([])
+    }
   })
 
   test('the redirect a browser hides, and one that `fetch` already followed, are errors too', async () => {
@@ -298,6 +339,25 @@ describe('mayHaveBeenProcessed', () => {
     expect((await errorOf(aborted, RequestAbortedError)).mayHaveBeenProcessed).toBe(false)
   })
 
+  test('a refusal that comes after the time limit of its attempt changes nothing', async () => {
+    let sent = 0
+    let answerFirst = (_response: Response) => {}
+    const ignoresTheSignal: typeof fetch = () => {
+      sent += 1
+      if (sent === 1) {
+        return new Promise((resolve) => {
+          answerFirst = resolve
+        })
+      }
+      answerFirst(Response.json(refusal.body, { status: 422 }))
+      return new Promise((_, reject) => setTimeout(() => reject(new Error('lost')), 20))
+    }
+    const tronergy = mock.client({ fetch: ignoresTheSignal, maxRetries: 1, timeoutMs: 100 })
+    const error = await errorOf(tronergy.energy.rent(rental), ConnectionError)
+    expect(sent).toBe(2)
+    expect(error).toMatchObject({ code: 'NETWORK_ERROR', mayHaveBeenProcessed: true })
+  })
+
   test('an earlier unclear attempt is remembered while waiting for the next one', async () => {
     await mock.fail({ times: 5, lost: 'request' })
     const waiting = mock.client().energy.rent(rental, { signal: AbortSignal.timeout(200) })
@@ -397,13 +457,21 @@ describe('checkout', () => {
   const create = (change: object, request: { energy: number } | { transfers: number } = { energy: 65_000 }) =>
     mock.client({ fetch: created(change) }).checkout.createOrder({ recipient: RECIPIENT, ...request })
 
-  test('an order for someone else or another amount of energy is not handed out to be paid', async () => {
+  test('more energy than asked for is fine: the shop can add some', async () => {
+    expect((await create({ energyAmount: 70_000 })).order.energyAmount).toBe(70_000)
+    expect((await create({ energyAmount: 131_000 }, { transfers: 2 })).order.energyAmount).toBe(131_000)
+  })
+
+  test('an order for someone else or with less energy is not handed out to be paid', async () => {
     expect((await create({})).order.id).toBe('o')
     expect((await create({ energyAmount: 130_000 }, { transfers: 2 })).order.id).toBe('o')
     for (const wrong of [
       () => create({ recipient: FAILING_ADDRESS }),
       () => create({ energyAmount: 32_000 }),
       () => create({ energyAmount: 65_000 }, { transfers: 2 }),
+      () => create({ energyAmount: 64_999 }),
+      () => create({ energyAmount: undefined }),
+      () => create({ energyAmount: '65000' }),
     ]) {
       expect((await errorOf(wrong(), TronergyError)).code).toBe('ORDER_MISMATCH')
     }

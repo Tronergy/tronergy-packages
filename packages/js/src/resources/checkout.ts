@@ -60,6 +60,8 @@ export class Checkout {
    * Locks a price until `order.expiresAt`. Then send exactly `order.amountTrx` to `order.payTo`, from your own wallet and
    * not from an exchange. A wrong or late amount is not delivered; staff refund it. Save `accessToken`.
    *
+   * `order.energyAmount` is what you pay for. It can be higher than what you asked for, never lower.
+   *
    * There is no idempotency key, so this is never sent twice. If it fails without an answer an order may exist, but
    * an unpaid order costs nothing and expires.
    */
@@ -140,8 +142,9 @@ export class Checkout {
 }
 
 function assertIsOrderFor({ recipient, energy, transfers = 0 }: CheckoutRequest, order: CheckoutOrder): void {
-  const energyAmount = energy ?? transfers * ENERGY_PER_TRANSFER
-  if (!order?.id || order.recipient !== recipient || order.energyAmount !== energyAmount) {
+  const requested = energy ?? transfers * ENERGY_PER_TRANSFER
+  const isEnough = Number.isFinite(order?.energyAmount) && order.energyAmount >= requested
+  if (!order?.id || order.recipient !== recipient || !isEnough) {
     throw new TronergyError(
       'ORDER_MISMATCH',
       'The API returned an order that is not the one you asked for. Do not pay it',

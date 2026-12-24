@@ -1,3 +1,4 @@
+import { inspect } from 'node:util'
 import {
   APIError,
   AuthenticationError,
@@ -133,6 +134,76 @@ describe('time limits and signals', () => {
     expect(error.code).toBe('TIMEOUT')
   })
 
+  test.each([Number.POSITIVE_INFINITY, 2 ** 31, 2 ** 40])(
+    'timeoutMs %d is a very long limit, not none',
+    async (timeoutMs) => {
+      await mock.fail({ times: 2, delayMs: 50 })
+      const { currency } = await mock.client({ maxRetries: 0 }).balance.get({ timeoutMs })
+      expect(currency).toBe('TRX')
+      expect((await mock.client({ maxRetries: 0, timeoutMs }).balance.get()).currency).toBe('TRX')
+    },
+  )
+
+  test.each([
+    ['timeoutMs', Number.NaN],
+    ['timeoutMs', 0],
+    ['timeoutMs', -1],
+    ['timeoutMs', '5000'],
+    ['maxRetries', Number.NaN],
+    ['maxRetries', -1],
+    ['maxRetries', '2'],
+  ])('%s %o is refused before anything is sent', async (name, value) => {
+    const options = { [name]: value }
+    const code = 'INVALID_OPTION'
+    expect(() => mock.client(options)).toThrow(
+      expect.objectContaining({ code, message: expect.stringContaining(name) }),
+    )
+    const error = await errorOf(mock.client().energy.rent(rental, options), InvalidInputError)
+    expect(error).toMatchObject({ code, mayHaveBeenProcessed: false })
+    if (name === 'timeoutMs') {
+      const stream = mock.client().operations.stream('x', options)
+      expect((await errorOf(stream.next(), InvalidInputError)).code).toBe(code)
+    }
+    expect(await mock.log()).toEqual([])
+  })
+
+  test.each([{ intervalMs: Number.NaN }, { timeoutMs: Number.NaN }, { intervalMs: -5 }])(
+    'a wait with %o is refused, it would ask without a pause',
+    async (options) => {
+      const error = await errorOf(mock.client().operations.wait('x', options), InvalidInputError)
+      expect(error.code).toBe('INVALID_OPTION')
+      expect(await mock.log()).toEqual([])
+    },
+  )
+
+  test('a pause of more than 24 days between two reads is not no pause', async () => {
+    const running = { id: 'x', status: 'executing', mode: 'm', createdAt: '' }
+    let reads = 0
+    const fetch = async () => {
+      reads += 1
+      return Response.json({ ok: true, operation: running })
+    }
+    const options = { intervalMs: 2 ** 31, timeoutMs: Number.POSITIVE_INFINITY, signal: AbortSignal.timeout(100) }
+    await errorOf(mock.client({ fetch }).operations.wait('x', options), RequestAbortedError)
+    expect(reads).toBe(1)
+  })
+
+  test('an own fetch that only takes the request is ended by the time limit', async () => {
+    await mock.fail({ times: 1, delayMs: 1_000 })
+    let ended: unknown
+    const own: typeof fetch = async (request) => {
+      try {
+        return await fetch(request)
+      } catch (error) {
+        ended = error
+        throw error
+      }
+    }
+    const tronergy = mock.client({ fetch: own, maxRetries: 0 })
+    await errorOf(tronergy.balance.get({ timeoutMs: 100 }), ConnectionTimeoutError)
+    await vi.waitFor(() => expect(ended).toBeInstanceOf(ConnectionTimeoutError), 300)
+  })
+
   test('an aborted request stops at once and is not sent again', async () => {
     await mock.fail({ times: 1, delayMs: 1_000 })
     const controller = new AbortController()
@@ -237,6 +308,35 @@ describe('error texts', () => {
     const error = await errorOf(mock.client({ fetch: leaking, maxRetries: 0 }).balance.get(), ConnectionError)
     expect(error.message).toContain('invalid header')
     expect(error.message).not.toContain(TEST_KEY)
+  })
+
+  test.each<[string, () => unknown]>([
+    ['in its text', () => new Error(`refused ${TEST_KEY}`)],
+    ['deep in its causes', () => new Error('a', { cause: new Error('b', { cause: new Error(TEST_KEY) }) })],
+    ['in a field, as in the errors of axios', () => Object.assign(new Error('x'), { config: { key: TEST_KEY } })],
+    ['in a header object', () => Object.assign(new Error('x'), { request: { headers: { 'X-API-Key': TEST_KEY } } })],
+    ['in a plain text', () => `refused ${TEST_KEY}`],
+    ['as its code', () => Object.assign(new Error('x'), { code: TEST_KEY })],
+    ['in several errors', () => new AggregateError([new Error(TEST_KEY)], 'x')],
+  ])('an error that has the key %s does not carry it on', async (_name, make) => {
+    const fetch = async () => {
+      throw make()
+    }
+    const error = await errorOf(mock.client({ fetch, maxRetries: 0 }).balance.get(), ConnectionError)
+    expect(inspect(error, { depth: 20, showHidden: true })).not.toContain(TEST_KEY)
+    expect(error.stack).not.toContain(TEST_KEY)
+    const stream = mock.client({ fetch }).operations.stream('x')
+    const streamError = await errorOf(stream.next(), ConnectionError)
+    expect(inspect(streamError, { depth: 20, showHidden: true })).not.toContain(TEST_KEY)
+  })
+
+  test('the cause still says what happened', async () => {
+    const socket = Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' })
+    const fetch = async () => {
+      throw new TypeError('fetch failed', { cause: socket })
+    }
+    const error = await errorOf(mock.client({ fetch, maxRetries: 0 }).balance.get(), ConnectionError)
+    expect(error.cause).toMatchObject({ message: 'read ECONNRESET', code: 'ECONNRESET' })
   })
 
   test('a 404 and an answer that is not JSON name the address, without its secret part', async () => {
