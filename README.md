@@ -2,6 +2,14 @@
 
 The official Tronergy API file and everything built from it. Tronergy rents TRON energy and relays signed USDT (TRC-20) transfers from wallets that hold no TRX. Documentation: https://docs.tronergy.io
 
+## Try it without a key
+
+```sh
+curl "https://apiv2.tronergy.io/api/relayer_tron/public/rate?energy=65000"
+```
+
+This is free and places no order. `priceTrx` is the price of renting 65,000 energy for one hour at `quotedAt`. Bandwidth and address activation are not included. With a key you can ask for the [full estimate](https://docs.tronergy.io/docs/api/estimate) before you add any TRX.
+
 ## Install
 
 | For | Command |
