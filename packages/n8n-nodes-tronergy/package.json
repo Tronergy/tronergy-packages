@@ -1,6 +1,6 @@
 {
-  "name": "@tronergy/n8n-nodes-tronergy",
-  "version": "1.0.0",
+  "name": "n8n-nodes-tronergy",
+  "version": "1.0.1",
   "description": "n8n node for TRON energy: read the live price without a key and rent energy before USDT (TRC-20) payouts, so they burn less TRX.",
   "license": "MIT",
   "author": { "name": "Tronergy", "email": "tronergy.io@gmail.com", "url": "https://tronergy.io" },

@@ -84,7 +84,7 @@ function startPriceAndTelegram() {
 
 const manual = { id: 'start', name: 'Start', type: 'n8n-nodes-base.manualTrigger', typeVersion: 1, position: [0, 0], parameters: {} }
 const tronergy = (name, parameters, extra = {}) => ({
-  id: `id-${name}`, name, type: '@tronergy/n8n-nodes-tronergy.tronergy', typeVersion: 1, position: [0, 0], parameters,
+  id: `id-${name}`, name, type: 'n8n-nodes-tronergy.tronergy', typeVersion: 1, position: [0, 0], parameters,
   credentials: { tronergyApi: { id: 'tronergy-key', name: 'Tronergy' } }, ...extra,
 })
 const chain = (id, nodes) => ({
@@ -115,7 +115,7 @@ before(async () => {
   const [{ filename, files }] = JSON.parse(execFileSync('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', folder], { cwd: PACKAGE, encoding: 'utf8' }))
   assert.ok(!files.some(({ path }) => path.endsWith('.tsbuildinfo')))
   execFileSync('npm', ['install', '--prefix', join(folder, 'nodes'), '--omit=peer', '--ignore-scripts', '--no-audit', '--no-fund', join(folder, filename)], { stdio: 'ignore' })
-  const installed = join(folder, 'nodes/node_modules/@tronergy/n8n-nodes-tronergy/dist')
+  const installed = join(folder, 'nodes/node_modules/n8n-nodes-tronergy/dist')
   const nodeFile = join(installed, 'nodes/Tronergy/Tronergy.node.js')
   const source = readFileSync(nodeFile, 'utf8')
   assert.ok(source.includes('https://apiv2.tronergy.io/api'))
