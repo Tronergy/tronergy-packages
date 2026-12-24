@@ -93,7 +93,10 @@ export class SimulationRevertedError extends TronergyError {
   }
 }
 
-/** The operation ended, but not in `completed`. `code` is its `errorCode`, or its status in capitals. */
+/**
+ * The operation ended, but not in `completed`. `code` is its `errorCode`, or its status in capitals.
+ * When `operation.txHash` is set, look it up on the blockchain before you order again: it can still have landed.
+ */
 export class OperationFailedError extends TronergyError {
   constructor(readonly operation: Operation) {
     super(

@@ -37,7 +37,15 @@ For JavaScript and TypeScript there is an official package:
 npm install tronergy
 ```
 
-Read the README of the installed version before you use it. Do not install `tronergy-node-sdk`: it is old and does not work with the current API. Python, PHP and n8n: https://docs.tronergy.io/docs/sdks.md
+Read the README of the installed version before you use it. This is version 2 or newer; version 1 has other method names. It works with `import` and `require`.
+
+- `npx tronergy price` and `npx tronergy compare 65000` read live prices and place no order. Add `--json` for programs.
+- `usdt.requiredEnergy` does rule 8, and `usdt.build` and `usdt.send` do the check of rule 12.
+- `operations.wait` returns only a `completed` operation and throws in every other case.
+- The SDK repeats an order on its own with the same key. It makes a key when you pass none, so pass your saved key for rule 5.
+- `checkout` is in beta. It sells energy without an account: the user pays an exact TRX amount from their own wallet, not from an exchange. `checkout.createOrder` has no idempotency key. Ask the user before you call it on the live API, and never repeat it automatically.
+
+Do not install `tronergy-node-sdk`: it is old and does not work with the current API. Python, PHP and n8n: https://docs.tronergy.io/docs/sdks.md
 
 ## Choose the mode
 
@@ -70,7 +78,7 @@ git clone https://github.com/Tronergy/tronergy-packages.git
 cd tronergy-packages && npm ci && node tests/mock-api.mjs
 ```
 
-Use the address it prints (`http://127.0.0.1:4010/api`) as the base URL, with the key `omk_test0000.local`. Make the base URL a setting, so no test can reach the live API. An energy order for `TAbVPKWCJpKZXJA9PHTYoFTimVXNpHZWu3` always fails there. No energy is delivered and its prices are old examples. `construct-tx` always returns the same recorded, expired transaction there, and operations always look like a rental. Do not weaken your own checks to make them pass: test them with your own sample data. Details: https://docs.tronergy.io/docs/guides/test-on-your-computer.md
+Use the address it prints (`http://127.0.0.1:4010/api`) as the base URL, with the key `omk_test0000.local`. Make the base URL a setting, so no test can reach the live API. An energy order for `TAbVPKWCJpKZXJA9PHTYoFTimVXNpHZWu3` always fails there. No energy is delivered and its prices are old examples. For a USDT transfer, `construct-tx` returns a transaction with your sender, recipient and amount there, but it is always expired. For other calls it returns one recorded transaction. Operations always look like a rental. Do not weaken your own checks to make them pass: test them with your own sample data. Details: https://docs.tronergy.io/docs/guides/test-on-your-computer.md
 
 ## Before you finish
 

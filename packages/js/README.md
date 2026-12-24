@@ -76,10 +76,10 @@ Before `sign` is called, the SDK checks that the transaction is the transfer you
 
 `operations.wait(id)` returns only when the operation is `completed`. In every other case it throws:
 
-| Error                  | Meaning                                                                                                                    |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `OperationFailedError` | It ended as `failed`, `voided` or `expired`. See `error.code` and `error.operation`                                        |
-| `WaitTimeoutError`     | It was still running after 2 minutes, or your `timeoutMs`. It can still complete, so do not order again. Call `wait` again |
+| Error                  | Meaning                                                                                                                                                                                                           |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OperationFailedError` | It ended as `failed`, `voided` or `expired`. See `error.code` and `error.operation`. When `error.operation.txHash` is set, look it up on the blockchain before you send again: the transfer can still have landed |
+| `WaitTimeoutError`     | It was still running after 2 minutes, or your `timeoutMs`. It can still complete, so do not order again. Call `wait` again                                                                                        |
 
 ## Buy energy without an account (beta)
 
@@ -162,6 +162,8 @@ After a lost connection, a 429 or a 5xx, the SDK sends a request again, twice by
 ```js
 await tronergy.energy.rent(rental, { idempotencyKey: error.idempotencyKey })
 ```
+
+The same key always returns the same order, also when that order failed. Use a new key, or another seller, only when you know that the first order ended without success.
 
 To be safe when your own program crashes, save a UUID with the order first and pass it as `idempotencyKey`.
 

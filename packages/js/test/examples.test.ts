@@ -52,6 +52,33 @@ test('send-usdt.mjs signs with TronWeb and waits for the result', async () => {
   expect(JSON.stringify(log)).not.toContain(TEST_WALLET.privateKey)
 })
 
+test('send-usdt.mjs does not claim that a failed relay moved nothing', async () => {
+  const txHash = 'ef'.repeat(32)
+  const operation = { id: 'x', mode: 'sponsored_broadcast', createdAt: '', status: 'failed', errorCode: 'X', txHash }
+  const api = createServer(async (request, response) => {
+    let body = ''
+    for await (const chunk of request) body += chunk
+    if (request.method === 'GET') return response.end(JSON.stringify({ ok: true, operation }))
+    const headers = { 'x-api-key': TEST_KEY, 'content-type': 'application/json' }
+    const answer = await fetch(mock.url() + request.url, { method: 'POST', headers, body })
+    return response.end(await answer.text())
+  })
+  await new Promise<void>((done) => api.listen(0, '127.0.0.1', done))
+  try {
+    const { output, ended } = example('send-usdt.mjs', {
+      SENDER_PRIVATE_KEY: TEST_WALLET.privateKey,
+      RECIPIENT,
+      TRONERGY_API_URL: `http://127.0.0.1:${(api.address() as AddressInfo).port}`,
+    })
+    expect(await ended).toBe(1)
+    expect(output.text).toContain('It may still have moved the USDT')
+    expect(output.text).toContain(txHash)
+  } finally {
+    api.closeAllConnections()
+    api.close()
+  }
+})
+
 test('buy-energy.mjs tells the buyer what to pay and reports a refund', async () => {
   await mock.checkout([{ status: 'paid', payment: 'delivered' }])
   const bought = example('buy-energy.mjs', { RECIPIENT })

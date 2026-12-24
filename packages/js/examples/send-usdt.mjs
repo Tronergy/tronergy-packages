@@ -23,6 +23,11 @@ try {
   console.log(`Sent: https://tronscan.org/#/transaction/${txHash}`)
 } catch (error) {
   if (!(error instanceof OperationFailedError)) throw error
-  console.error(`Not sent: ${error.code}`)
+  const { txHash } = error.operation
+  console.error(`Ended with ${error.code}.`)
+  if (txHash)
+    console.error(
+      `It may still have moved the USDT. Check before you send again: https://tronscan.org/#/transaction/${txHash}`,
+    )
   process.exitCode = 1
 }
