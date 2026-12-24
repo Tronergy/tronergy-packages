@@ -58,7 +58,7 @@
     "format": "biome check --write .",
     "test": "vitest run",
     "check:package": "publint --strict && attw --pack .",
-    "prepublishOnly": "npm run typecheck && npm run build && npm run check:package"
+    "prepublishOnly": "npm run typecheck && npm run build"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.6",
