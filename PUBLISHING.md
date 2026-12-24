@@ -62,7 +62,7 @@ Then, in the settings of `tronergy` and of `n8n-nodes-tronergy`, add a trusted p
 n8n verifies only versions that GitHub Actions published with provenance. The version published by hand does not count, so release a new one, 1.0.2, with `publish.yml` first.
 
 1. Check that `npm view n8n-nodes-tronergy dist.attestations` shows an attestation.
-2. Run `npx @n8n/scan-community-package@1.9.0 n8n-nodes-tronergy`. It can only scan a published package.
+2. Run `npx @n8n/scan-community-package@1.9.0 n8n-nodes-tronergy`. It checks the published package, its provenance and the source on GitHub. Before publishing, give it the unpacked `.tgz` as a folder instead: that runs only the code checks.
 3. Submit the node in the n8n Creator Portal with a tronergy.io address and tick "I am an official representative of this integration". A review can take up to four weeks. n8n writes to the author address in `packages/n8n-nodes-tronergy/package.json`, so watch that mailbox.
 4. When the node is verified, change the install section of its README: it can then be installed from the node panel, also in n8n Cloud.
 
