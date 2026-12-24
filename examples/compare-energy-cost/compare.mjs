@@ -36,12 +36,19 @@ export function decide(row, quote, burnSun) {
   if (!/^\d+$/.test(row.missing_energy)) throw new Error(`missing_energy: "${row.missing_energy}" is not a whole number`)
   const missing = Number(row.missing_energy)
   if (missing === 0) return { answer: 'SEND', why: 'the wallet has enough energy' }
-  if (!quote) return { answer: 'NO PRICE', why: `no price for ${missing} energy` }
+  if (!quote || quote.ok !== true || quote.currency !== 'TRX' ||
+      !Number.isSafeInteger(Number(quote.priceSun)) || Number(quote.priceSun) <= 0 ||
+      !Number.isSafeInteger(quote.billedEnergy) || quote.billedEnergy < missing ||
+      !Number.isSafeInteger(burnSun) || burnSun <= 0) {
+    return { answer: 'NO PRICE', why: `no valid price for ${missing} energy` }
+  }
   const rent = Number(quote.priceSun) + amount(row.extra_trx, 'extra_trx')
   const burn = missing * burnSun
   const other = row.other_provider_trx === '' ? null : amount(row.other_provider_trx, 'other_provider_trx')
   const facts = { missing, billed: quote.billedEnergy, rent, burn, other, sunPerMissingEnergy: rent / missing }
-  if (other !== null && other <= rent && other < burn) return { answer: 'OTHER PROVIDER', why: `it costs ${trx(rent - other)} less`, ...facts }
+  if (burn === rent && (other === null || other >= burn)) return { answer: 'TIE', why: 'rent and burn cost the same', ...facts }
+  if (other === rent && rent < burn) return { answer: 'TIE', why: 'both providers cost the same', ...facts }
+  if (other !== null && other < rent && other < burn) return { answer: 'OTHER PROVIDER', why: `it costs ${trx(rent - other)} less`, ...facts }
   if (burn <= rent) return { answer: 'BURN', why: `renting costs ${trx(rent - burn)} more`, ...facts }
   return { answer: 'RENT', why: `it saves ${trx(burn - rent)} against burning`, ...facts }
 }
@@ -52,18 +59,36 @@ async function readJson(url) {
   return response.json()
 }
 
-async function livePrices(amounts) {
-  const { chainParameter } = await readJson(`${TRON_NODE}/wallet/getchainparameters`)
-  const quotes = {}
-  for (const energy of amounts) quotes[energy] = await readJson(`${API}/relayer_tron/public/rate?energy=${energy}`)
-  return { readAt: new Date().toISOString(), burnSun: chainParameter.find(({ key }) => key === 'getEnergyFee').value, quotes }
+// A pending or delivered order needs reconciliation, even when pricing is down.
+// An out-of-range gap cannot be priced directly. Do not silently resize it.
+export async function livePrices(rows, request = readJson) {
+  const amounts = new Set(rows.filter(row => ['none', 'rejected'].includes(row.last_order))
+    .map(row => row.missing_energy)
+    .filter(value => /^\d+$/.test(value) && Number(value) >= 10000 && Number(value) <= 10000000))
+  const quotes = Object.create(null)
+  const snapshot = { readAt: new Date().toISOString(), burnSun: null, quotes }
+  if (!amounts.size) return snapshot
+  try {
+    const { chainParameter } = await request(`${TRON_NODE}/wallet/getchainparameters`)
+    snapshot.burnSun = chainParameter.find(({ key }) => key === 'getEnergyFee')?.value
+  } catch (error) {
+    console.error('Network price unavailable:', error.message)
+    return snapshot
+  }
+  for (const energy of amounts) {
+    try {
+      quotes[energy] = await request(`${API}/relayer_tron/public/rate?energy=${energy}`)
+    } catch (error) {
+      console.error(`No quote for ${energy}:`, error.message)
+    }
+  }
+  return snapshot
 }
 
 async function main() {
   const args = process.argv.slice(2)
   const rows = readCases(readFileSync(args.find((arg) => !arg.startsWith('--')) ?? here('cases.csv'), 'utf8'))
-  const amounts = [...new Set(rows.map((row) => row.missing_energy).filter((energy) => Number(energy) > 0))]
-  const prices = args.includes('--live') ? await livePrices(amounts) : JSON.parse(readFileSync(here('prices.json'), 'utf8'))
+  const prices = args.includes('--live') ? await livePrices(rows) : JSON.parse(readFileSync(here('prices.json'), 'utf8'))
   console.log(`Prices read at ${prices.readAt}. They change during the day.\n`)
   for (const row of rows) {
     const result = decide(row, prices.quotes[row.missing_energy], prices.burnSun)

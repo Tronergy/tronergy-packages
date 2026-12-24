@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { decide, readCases } from '../examples/compare-energy-cost/compare.mjs'
+import { decide, livePrices, readCases } from '../examples/compare-energy-cost/compare.mjs'
 
 const folder = new URL('../examples/compare-energy-cost/', import.meta.url)
 const prices = JSON.parse(readFileSync(new URL('prices.json', folder), 'utf8'))
@@ -27,9 +27,10 @@ test('the minimum billing counts against the energy that is missing', () => {
   assert.equal(extra.rent - extra.burn, 231_000)
 })
 
-test('an equal price is no reason to rent', () => {
-  assert.equal(answer({ other_provider_trx: '1.81' }).answer, 'OTHER PROVIDER')
-  assert.equal(answer({ extra_trx: '4.69' }).answer, 'BURN')
+test('an equal price is never shown as a saving', () => {
+  assert.equal(answer({ other_provider_trx: '1.81' }).answer, 'TIE')
+  assert.equal(answer({ extra_trx: '4.69' }).answer, 'TIE')
+  assert.equal(answer({ extra_trx: '4.69', other_provider_trx: '1' }).answer, 'OTHER PROVIDER')
   assert.equal(answer({ extra_trx: '10', other_provider_trx: '7' }).answer, 'BURN')
 })
 
@@ -44,4 +45,48 @@ test('it guesses nothing', () => {
   }
   assert.throws(() => readCases('case,energy\na,1'), /first line/)
   assert.throws(() => readCases('case,last_order,missing_energy,extra_trx,other_provider_trx\na,none,1'), /Line 2/)
+})
+
+const liveRow = (n, state = 'none') => ({ missing_energy: String(n), last_order: state, extra_trx: '0', other_provider_trx: '' })
+const q = { ok: true, currency: 'TRX', billedEnergy: 65000, priceSun: '1810000' }
+const network = { chainParameter: [{ key: 'getEnergyFee', value: 100 }] }
+const decision = (prices, r) => decide(r, prices.quotes[r.missing_energy], prices.burnSun).answer
+
+test('reconciliation-only batch makes no requests', async () => {
+  const rows = [liveRow(5000, 'unknown'), liveRow(65000, 'delivered'), liveRow(0)]
+  let calls = 0
+  const p = await livePrices(rows, async () => { calls++ })
+  assert.equal(calls, 0)
+  assert.deepEqual(rows.map(r => decision(p,r)), ['WAIT','CHECK','SEND'])
+})
+test('unquotable row leaves valid rows usable and duplicate quotes are deduplicated', async () => {
+  const rows = [liveRow(5000), liveRow(65000), liveRow(65000, 'rejected'), liveRow(10000001)]
+  const calls = []
+  const p = await livePrices(rows, async url => { calls.push(url); return url.endsWith('getchainparameters') ? network : q })
+  assert.equal(calls.length, 2)
+  assert.match(calls[1], /energy=65000$/)
+  assert.deepEqual(rows.map(r => decision(p,r)), ['NO PRICE','RENT','RENT','NO PRICE'])
+})
+test('failed quote leaves later rows usable', async () => {
+  const rows = [liveRow(10000),liveRow(65000)]
+  const p = await livePrices(rows, async url => {
+    if (url.endsWith('getchainparameters')) return network
+    if (url.endsWith('=10000')) throw new Error('test 503')
+    return q
+  })
+  assert.deepEqual(rows.map(r => decision(p,r)), ['NO PRICE','RENT'])
+})
+test('missing network price preserves an unresolved order', async () => {
+  const rows = [liveRow(65000),liveRow(65000,'unknown')]
+  const p = await livePrices(rows, async () => { throw new Error('test outage') })
+  assert.deepEqual(rows.map(r => decision(p,r)), ['NO PRICE','WAIT'])
+})
+test('malformed provider prices are never a recommendation', () => {
+  for (const change of [{ok:false},{currency:'USD'},{priceSun:undefined},{priceSun:'0'},{billedEnergy:1000}]) {
+    assert.equal(decide(liveRow(65000),{...q,...change},100).answer,'NO PRICE')
+  }
+})
+test('ties do not imply savings', () => {
+  assert.equal(decide({...liveRow(65000),other_provider_trx:'1.81'},q,100).answer,'TIE')
+  assert.equal(decide(liveRow(65000),{...q,priceSun:'6500000'},100).answer,'TIE')
 })
