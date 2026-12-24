@@ -23,6 +23,7 @@ export const FINAL_STATUSES: readonly string[] = ['completed', 'failed', 'voided
 
 const VERSION = '1.0.2'
 const DEFAULT_BASE_URL = 'https://apiv2.tronergy.io/api'
+const LONGEST_TIMER_MS = 2 ** 31 - 1
 const RENTAL_SECONDS = 3600
 const ENERGY_EXISTING_HOLDER = 65_000
 const ENERGY_NEW_HOLDER = 131_000
@@ -253,10 +254,9 @@ function retryingFetch(send: typeof fetch, timeoutMs: number, maxRetries: number
     const request = new Request(input, init)
     const streaming = new URL(request.url).pathname.endsWith('/portal/stream')
     for (let attempt = 0; ; attempt += 1) {
-      const signal = streaming ? request.signal : AbortSignal.any([request.signal, AbortSignal.timeout(timeoutMs)])
       const lastAttempt = attempt >= maxRetries || streaming
       try {
-        const response = await sendWithin(send, request.clone(), signal, streaming)
+        const response = await sendWithin(send, request.clone(), request.signal, streaming ? undefined : timeoutMs)
         if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
           throw new TronergyError('REDIRECTED', 'The answer was a redirect, and the SDK does not follow it. Check baseUrl', response.status)
         }
@@ -273,21 +273,34 @@ function retryingFetch(send: typeof fetch, timeoutMs: number, maxRetries: number
 }
 
 /**
- * A `Request` made with a signal forgets it when the garbage collector runs, and an own `fetch` may take only its first
- * argument. So the signal is in both places, and the race ends the call also when neither works.
+ * A `Request` made with a signal forgets it when the garbage collector runs, an own `fetch` may take only its first
+ * argument, and Node 20 can lose `AbortSignal.timeout`. So the signal is in both places, the timer is our own, and the
+ * race ends the call in any case. Without `timeoutMs` the answer is a stream, and its body is not read here.
  */
-async function sendWithin(send: typeof fetch, request: Request, signal: AbortSignal, streaming: boolean): Promise<Response> {
-  signal.throwIfAborted()
-  const aborted = new Promise<never>((_, reject) => {
-    signal.addEventListener('abort', () => reject(signal.reason), { once: true })
+async function sendWithin(send: typeof fetch, request: Request, outer: AbortSignal, timeoutMs?: number): Promise<Response> {
+  outer.throwIfAborted()
+  const controller = new AbortController()
+  let stop = (_reason: unknown) => {}
+  const stopped = new Promise<never>((_, reject) => {
+    stop = (reason) => {
+      reject(reason)
+      controller.abort(reason)
+    }
   })
-  aborted.catch(() => {}) // An own `fetch` can throw at once. Then nobody listens, and Node would end the program.
-  const limits = { signal, redirect: 'manual' } as const
-  const response = await Promise.race([send(new Request(request, limits), limits), aborted])
-  const isRedirect = response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)
-  if (streaming || isRedirect) return response
-  const text = await Promise.race([response.text(), aborted])
-  return new Response(text || null, { status: response.status, statusText: response.statusText, headers: response.headers })
+  stopped.catch(() => {}) // An own `fetch` can throw at once. Then nobody listens, and Node would end the program.
+  outer.addEventListener('abort', () => stop(outer.reason), { once: true })
+  const timeUp = () => stop(new DOMException('The operation was aborted due to timeout', 'TimeoutError'))
+  const timer = timeoutMs === undefined ? undefined : setTimeout(timeUp, Math.min(timeoutMs, LONGEST_TIMER_MS))
+  const limits = { signal: controller.signal, redirect: 'manual' } as const
+  try {
+    const response = await Promise.race([send(new Request(request, limits), limits), stopped])
+    const isRedirect = response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)
+    if (timeoutMs === undefined || isRedirect) return response
+    const text = await Promise.race([response.text(), stopped])
+    return new Response(text || null, { status: response.status, statusText: response.statusText, headers: response.headers })
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 function retryDelayMs(response: Response | undefined, attempt: number): number {
