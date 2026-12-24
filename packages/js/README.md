@@ -7,6 +7,8 @@ Rent TRON energy and send USDT (TRC-20) from wallets that hold no TRX.
 - Rent energy for any TRON address for 1 hour
 - Submit a transfer your user has signed, and follow it until it is final
 
+Tronergy is a paid service that sells TRON energy. Reading prices is free and needs no account.
+
 Your user's private key never goes to Tronergy. You sign locally and send only the signed transaction.
 
 **Before you start:** every request runs on TRON mainnet and uses real funds. Relays and rentals are paid from a prepaid TRX balance. Keep your API key on your server, never in a browser or mobile app.
@@ -14,10 +16,8 @@ Your user's private key never goes to Tronergy. You sign locally and send only t
 ## Install
 
 ```sh
-npm install https://github.com/Tronergy/tronergy-packages/releases/download/js-v1.0.0/tronergy-1.0.0.tgz
+npm install tronergy
 ```
-
-The package is not on npm yet. If you find `tronergy` there, it is not ours, so do not install it by that name.
 
 Needs Node.js 20.3 or newer. The package is an ES module and has no dependencies.
 
@@ -36,9 +36,19 @@ console.log(`65,000 energy costs ${priceTrx} TRX`)
 console.log(`One gasless USDT transfer costs ${usdtTransfer?.existingRecipient.totalTrx} TRX`)
 ```
 
+## Is renting worth it?
+
+The package contains an example that compares renting with burning TRX and with another provider's price. It needs no API key and sends no order. One of its answers is "do not rent".
+
+```sh
+node node_modules/tronergy/examples/compare-energy-cost/compare.mjs
+```
+
+Add `--live` for the prices of this moment. How to use your own cases: [examples/compare-energy-cost](https://github.com/Tronergy/tronergy-packages/tree/main/examples/compare-energy-cost)
+
 ## Send USDT from a wallet without TRX
 
-Create an API key at https://dash.tronergy.io and add TRX to your balance. The SDK builds the transfer, your code signs it, and the SDK submits it. This example signs with [TronWeb](https://www.npmjs.com/package/tronweb).
+Create an API key in the [dashboard](https://dash.tronergy.io/signup?utm_source=npm&utm_medium=package&utm_campaign=js-sdk) and add TRX to your balance. The SDK builds the transfer, your code signs it, and the SDK submits it. This example signs with [TronWeb](https://www.npmjs.com/package/tronweb).
 
 ```ts
 const tronergy = new Tronergy({ apiKey: process.env.TRONERGY_API_KEY })

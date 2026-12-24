@@ -1,7 +1,7 @@
 {
   "name": "tronergy",
-  "version": "1.0.0",
-  "description": "Official Tronergy SDK: rent TRON energy and send USDT (TRC-20) from wallets that hold no TRX.",
+  "version": "1.0.1",
+  "description": "Rent TRON energy from Node.js before a USDT TRC-20 transfer, compare it with burning TRX, or send USDT from a wallet that holds no TRX. Official Tronergy SDK.",
   "license": "MIT",
   "author": "Tronergy (https://tronergy.io)",
   "homepage": "https://docs.tronergy.io",
@@ -15,6 +15,9 @@
     "trc20",
     "usdt",
     "tron-energy",
+    "energy-rental",
+    "tronweb",
+    "out-of-energy",
     "energy",
     "gasless",
     "sdk",
@@ -43,6 +46,7 @@
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.test.json",
+    "prepack": "rm -rf examples/compare-energy-cost && cp -R ../../examples/compare-energy-cost examples/",
     "prepublishOnly": "npm run typecheck && npm run build"
   },
   "devDependencies": {

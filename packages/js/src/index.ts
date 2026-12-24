@@ -21,7 +21,7 @@ export { verifyWebhook } from './webhook.js'
 export const USDT_CONTRACT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'
 export const FINAL_STATUSES: readonly string[] = ['completed', 'failed', 'voided', 'expired']
 
-const VERSION = '1.0.0'
+const VERSION = '1.0.1'
 const DEFAULT_BASE_URL = 'https://apiv2.tronergy.io/api'
 const RENTAL_SECONDS = 3600
 const ENERGY_EXISTING_HOLDER = 65_000

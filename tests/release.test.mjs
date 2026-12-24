@@ -17,15 +17,16 @@ for (const [name, read] of Object.entries(versions)) {
 const texts = files.split('\n').filter((file) => /\.(md|py|php|ts|mjs|json|yaml)$/.test(file) && !/lock\.json$|^tests\/|^PUBLISHING\.md$/.test(file))
   .map((file) => [file, readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')])
 
-test('install commands name the current versions, and never a registry name that is not ours', () => {
+test('install commands name the current versions, and a registry name only where it is ours', () => {
   const links = texts.flatMap(([file, text]) => [...text.matchAll(/releases\/download\/(\w+)-v([\d.]+\d)(?:\/\S*?-(\d+\.\d+\.\d+)[-.])?/g)].map((link) => [file, ...link]))
-  assert.ok(links.length >= 7)
+  assert.ok(links.length >= 5)
   for (const [file, , name, tag, inFile] of links) {
     const [version] = versions[name]()
     assert.deepEqual([tag, inFile ?? version], [version, version], file)
   }
   for (const [file, text] of texts) {
-    assert.doesNotMatch(text, /(npm (i|install|add)|yarn add|pnpm add|pip3? install|uv (add|pip install)) (@tronergy|tronergy)/, file)
+    const withoutNpm = text.replaceAll(/npm install tronergy(?![\w@/-])/g, '')
+    assert.doesNotMatch(withoutNpm, /(npm (i|install|add)|yarn add|pnpm add|pip3? install|uv (add|pip install)) (@tronergy|tronergy)/, file)
   }
 })
 

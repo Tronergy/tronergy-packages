@@ -14,12 +14,12 @@ This is free and places no order. `priceTrx` is the price of renting 65,000 ener
 
 | For | Command |
 | --- | --- |
-| JavaScript, TypeScript | `npm install https://github.com/Tronergy/tronergy-packages/releases/download/js-v1.0.0/tronergy-1.0.0.tgz` |
+| JavaScript, TypeScript | `npm install tronergy` |
 | Python | `pip install https://github.com/Tronergy/tronergy-packages/releases/download/python-v1.0.0/tronergy-1.0.0-py3-none-any.whl` |
 | PHP | `composer config repositories.tronergy composer https://github.com/Tronergy/tronergy-packages/releases/download/php-v1.0.0`<br>`composer require tronergy/tronergy-php:^1.0` |
 | n8n you host yourself | See [its README](packages/n8n-nodes-tronergy#install). The node is not in n8n's list of community nodes yet |
 
-**These packages are not on npm, PyPI or Packagist yet.** Install them only from the links above. A package called `tronergy` or `@tronergy/...` in one of those registries is not ours. The one exception is `tronergy-node-sdk` on npm, our old package. It calls an old API, so do not use it for new work.
+**Only the JavaScript package is in a registry: `tronergy` on npm.** The others are not on npm, PyPI or Packagist yet. Install them only from the links above. A package called `@tronergy/...` on npm, or `tronergy` on PyPI or Packagist, is not ours. `tronergy-node-sdk` on npm is our old package. It calls an old API, so do not use it for new work.
 
 ## Guides
 
