@@ -59,7 +59,8 @@ An agent with its own TRON wallet and some TRX can buy energy without an account
 
 - The user sets the limits in code. Never set or raise them yourself. Tronergy does not enforce them.
 - It spends real TRX. Keep only a small amount in that wallet. The agent never sees the private key.
-- After `refund_owed`, stop and tell the user. A wallet with only USDT cannot use this.
+- A new purchase `id` is a new payment, also for the same payout. Let the program set the ids with `onlyKnownPayouts`, and never invent a new one to try again.
+- After `refund_owed`, `payment_reverted`, a `broadcastError`, or `expired` with `signed: true`, stop and tell the user. A wallet with only USDT cannot use this.
 - This is not x402. Tronergy does not support x402.
 
 ## Rules
