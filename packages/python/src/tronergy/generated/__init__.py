@@ -71,6 +71,7 @@ __all__ = [
     "EnergyPrice",
     "Environment",
     "Estimate",
+    "EstimateNextStep",
     "EstimateRequest",
     "ExecuteRequest",
     "ExecuteResult",
@@ -166,6 +167,7 @@ from tronergy.generated.models.deposit_payment import DepositPayment as DepositP
 from tronergy.generated.models.energy_price import EnergyPrice as EnergyPrice
 from tronergy.generated.models.environment import Environment as Environment
 from tronergy.generated.models.estimate import Estimate as Estimate
+from tronergy.generated.models.estimate_next_step import EstimateNextStep as EstimateNextStep
 from tronergy.generated.models.estimate_request import EstimateRequest as EstimateRequest
 from tronergy.generated.models.execute_request import ExecuteRequest as ExecuteRequest
 from tronergy.generated.models.execute_result import ExecuteResult as ExecuteResult

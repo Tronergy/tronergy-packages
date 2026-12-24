@@ -384,6 +384,11 @@
                     "effectiveEnergyAmount": 65000,
                     "minEnergyAmount": 32000,
                     "recipientActivated": true
+                  },
+                  "nextStep": {
+                    "action": "execute",
+                    "message": "Your balance covers this price. Next, call POST /api/chain_relayers/portal/execute.",
+                    "docsUrl": "https://docs.tronergy.io/docs/api/execute"
                   }
                 }
               }
@@ -983,7 +988,7 @@
           "Batches"
         ],
         "summary": "Submit a batch",
-        "description": "Runs on TRON mainnet and spends real TRX. Up to 25 items by default. Each item becomes a normal operation. `sunswap_swap` cannot be batched. Limit: 10 per minute.",
+        "description": "Runs on TRON mainnet and spends real TRX. Up to 25 items. Each item becomes a normal operation. `sunswap_swap` cannot be batched. Limit: 10 per minute.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2699,6 +2704,35 @@
           "sessionId": {
             "type": "string",
             "description": "`sunswap_swap`: the swap session."
+          },
+          "nextStep": {
+            "type": "object",
+            "required": [
+              "action",
+              "message",
+              "docsUrl"
+            ],
+            "description": "What to do with this price. Absent when the balance could not be checked, for `sunswap_swap`, and when the transaction would revert.",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "add_trx",
+                  "execute"
+                ],
+                "description": "`add_trx`: your balance does not cover the price. `execute`: it does."
+              },
+              "addAtLeastTrx": {
+                "type": "string",
+                "description": "With `add_trx`: the smallest amount of TRX to add. Never below the minimum deposit of 1 TRX."
+              },
+              "message": {
+                "type": "string"
+              },
+              "docsUrl": {
+                "type": "string"
+              }
+            }
           }
         }
       },
@@ -3415,7 +3449,7 @@
           "items": {
             "type": "array",
             "minItems": 1,
-            "maxItems": 100,
+            "maxItems": 25,
             "items": {
               "$ref": "#/components/schemas/BatchItem"
             }

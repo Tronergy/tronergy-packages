@@ -345,8 +345,8 @@ class BatchRequest implements ModelInterface, ArrayAccess, \JsonSerializable
         if ($this->container['items'] === null) {
             $invalidProperties[] = "'items' can't be null";
         }
-        if ((count($this->container['items']) > 100)) {
-            $invalidProperties[] = "invalid value for 'items', number of items must be less than or equal to 100.";
+        if ((count($this->container['items']) > 25)) {
+            $invalidProperties[] = "invalid value for 'items', number of items must be less than or equal to 25.";
         }
 
         if ((count($this->container['items']) < 1)) {
@@ -536,8 +536,8 @@ class BatchRequest implements ModelInterface, ArrayAccess, \JsonSerializable
             throw new \InvalidArgumentException('non-nullable items cannot be null');
         }
 
-        if ((count($items) > 100)) {
-            throw new \InvalidArgumentException('invalid value for $items when calling BatchRequest., number of items must be less than or equal to 100.');
+        if ((count($items) > 25)) {
+            throw new \InvalidArgumentException('invalid value for $items when calling BatchRequest., number of items must be less than or equal to 25.');
         }
         if ((count($items) < 1)) {
             throw new \InvalidArgumentException('invalid length for $items when calling BatchRequest., number of items must be greater than or equal to 1.');

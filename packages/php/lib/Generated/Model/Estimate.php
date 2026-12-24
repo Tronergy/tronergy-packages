@@ -72,7 +72,8 @@ class Estimate implements ModelInterface, ArrayAccess, \JsonSerializable
         'fee_amount' => 'string',
         'fee_amount_sun' => 'string',
         'next_action' => 'string',
-        'session_id' => 'string'
+        'session_id' => 'string',
+        'next_step' => '\Tronergy\Generated\Model\EstimateNextStep'
     ];
 
     /**
@@ -98,7 +99,8 @@ class Estimate implements ModelInterface, ArrayAccess, \JsonSerializable
         'fee_amount' => null,
         'fee_amount_sun' => null,
         'next_action' => null,
-        'session_id' => null
+        'session_id' => null,
+        'next_step' => null
     ];
 
     /**
@@ -122,7 +124,8 @@ class Estimate implements ModelInterface, ArrayAccess, \JsonSerializable
         'fee_amount' => false,
         'fee_amount_sun' => false,
         'next_action' => false,
-        'session_id' => false
+        'session_id' => false,
+        'next_step' => false
     ];
 
     /**
@@ -226,7 +229,8 @@ class Estimate implements ModelInterface, ArrayAccess, \JsonSerializable
         'fee_amount' => 'feeAmount',
         'fee_amount_sun' => 'feeAmountSun',
         'next_action' => 'nextAction',
-        'session_id' => 'sessionId'
+        'session_id' => 'sessionId',
+        'next_step' => 'nextStep'
     ];
 
     /**
@@ -250,7 +254,8 @@ class Estimate implements ModelInterface, ArrayAccess, \JsonSerializable
         'fee_amount' => 'setFeeAmount',
         'fee_amount_sun' => 'setFeeAmountSun',
         'next_action' => 'setNextAction',
-        'session_id' => 'setSessionId'
+        'session_id' => 'setSessionId',
+        'next_step' => 'setNextStep'
     ];
 
     /**
@@ -274,7 +279,8 @@ class Estimate implements ModelInterface, ArrayAccess, \JsonSerializable
         'fee_amount' => 'getFeeAmount',
         'fee_amount_sun' => 'getFeeAmountSun',
         'next_action' => 'getNextAction',
-        'session_id' => 'getSessionId'
+        'session_id' => 'getSessionId',
+        'next_step' => 'getNextStep'
     ];
 
     /**
@@ -350,6 +356,7 @@ class Estimate implements ModelInterface, ArrayAccess, \JsonSerializable
         $this->setIfExists('fee_amount_sun', $data ?? [], null);
         $this->setIfExists('next_action', $data ?? [], null);
         $this->setIfExists('session_id', $data ?? [], null);
+        $this->setIfExists('next_step', $data ?? [], null);
     }
 
     /**
@@ -838,6 +845,33 @@ class Estimate implements ModelInterface, ArrayAccess, \JsonSerializable
             throw new \InvalidArgumentException('non-nullable session_id cannot be null');
         }
         $this->container['session_id'] = $session_id;
+
+        return $this;
+    }
+
+    /**
+     * Gets next_step
+     *
+     * @return \Tronergy\Generated\Model\EstimateNextStep|null
+     */
+    public function getNextStep()
+    {
+        return $this->container['next_step'];
+    }
+
+    /**
+     * Sets next_step
+     *
+     * @param \Tronergy\Generated\Model\EstimateNextStep|null $next_step next_step
+     *
+     * @return self
+     */
+    public function setNextStep($next_step)
+    {
+        if (is_null($next_step)) {
+            throw new \InvalidArgumentException('non-nullable next_step cannot be null');
+        }
+        $this->container['next_step'] = $next_step;
 
         return $this;
     }
