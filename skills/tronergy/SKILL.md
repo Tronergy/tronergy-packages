@@ -42,7 +42,7 @@ Read the README of the installed version before you use it. This is version 2 or
 - `npx tronergy price` and `npx tronergy compare 65000` read live prices and place no order. Add `--json` for programs.
 - `usdt.requiredEnergy` does rule 8, and `usdt.build` and `usdt.send` do the check of rule 12.
 - `operations.wait` returns only a `completed` operation and throws in every other case.
-- The SDK repeats an order on its own with the same key. It makes a key when you pass none, so pass your saved key for rule 5.
+- The SDK repeats an order on its own with the same key. It makes a key when you pass none, so pass your saved key for rule 5. After an error, `error.mayHaveBeenProcessed` says whether an earlier send was unclear (rule 6).
 - `checkout` is in beta. It sells energy without an account: the user pays an exact TRX amount from their own wallet, not from an exchange. `checkout.createOrder` has no idempotency key. Ask the user before you call it on the live API, and never repeat it automatically.
 
 Do not install `tronergy-node-sdk`: it is old and does not work with the current API. Python, PHP and n8n: https://docs.tronergy.io/docs/sdks.md
@@ -65,7 +65,7 @@ Do not install `tronergy-node-sdk`: it is old and does not work with the current
 8. The energy need depends on the address that receives the USDT, not on the sender. For a rental use 65,000 if the recipient holds USDT and 131,000 if it holds none. Get this from `estimate` in `sponsored_broadcast` mode, with the real recipient in the transfer parameters (`breakdown.recipientHasTokenBalance`). If `breakdown.energyAmount` is higher, rent that amount. Do not use a `delegate_energy` estimate for this: its `target_address` is the sender. Example: https://docs.tronergy.io/docs/guides/payouts.md
 9. A rental lasts 1 hour and does not include bandwidth. In `delegate_energy`, `target_address` is the wallet that sends the USDT.
 10. Match errors by the `error` code, not by the message text: https://docs.tronergy.io/docs/api/errors.md
-11. The idempotency key protects the order, not the user's own transfer. Save the transaction hash before the broadcast, and look it up on chain before you send again. If a relay ended as `failed`, read its `txHash` first: the transfer may have landed anyway.
+11. The idempotency key protects the order, not the user's own transfer. Save the transaction hash before the broadcast, and look it up on chain before you send again. If a relay ended as `failed`, `voided` or `expired`, send again only when its `retryable` is `true`. In every other case the transfer may have landed: check the chain first. No `txHash` is no proof, for example with `BROADCAST_OUTCOME_UNKNOWN`.
 12. Before a user signs a transaction from `construct-tx`, check in code that its sender, contract, recipient and amount are the ones you asked for. Refuse it if they differ.
 13. Give every payment its own order record. Two payments to the same recipient are two orders with two keys.
 

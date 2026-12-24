@@ -6,7 +6,7 @@ Tronergy is a paid service that sells TRON energy. Reading prices is free and ne
 
 ## See a price now
 
-You need Node.js 20.3 or newer. No account, no key:
+You need Node.js 20.3 or newer, or a current Bun or Deno. No account, no key:
 
 ```sh
 npx tronergy price
@@ -46,12 +46,13 @@ For a server that already sends USDT. You keep your own code for signing and sen
 const tronergy = new Tronergy({ apiKey: process.env.TRONERGY_API_KEY })
 
 const energy = await tronergy.usdt.requiredEnergy({ sender, recipient, amount: '25' })
-const { operationId } = await tronergy.energy.rent({ address: sender, energy }, { idempotencyKey: payoutId })
+const { operationId } = await tronergy.energy.rent({ address: sender, energy }, { idempotencyKey: payoutId }) // a UUID
 await tronergy.operations.wait(operationId)
 // The energy is on the address for 1 hour. Now send the USDT with your own code.
 ```
 
 - An address that holds no USDT needs about twice as much energy. `requiredEnergy` asks for the real recipient. It never returns less than 65,000, or 131,000 when the recipient holds no USDT. It throws when the transfer would fail.
+- `payoutId` must be a UUID, for example from `crypto.randomUUID()`. Save it with the payout. The API refuses any other text.
 - The key protects the rental, not your USDT transfer. Save the ID of each transfer before you broadcast it, so that a second run can not pay twice.
 - A key you use again returns the first rental, still `completed`, even when its hour is over. Check the energy on the address before you send.
 - Rented energy does not cover bandwidth. Keep a little TRX or free bandwidth on the sending address.
@@ -70,16 +71,20 @@ const { operationId } = await tronergy.usdt.send({
 const { txHash } = await tronergy.operations.wait(operationId)
 ```
 
-Before `sign` is called, the SDK checks that the transaction is the transfer you asked for. When another device signs, use `usdt.build` and `usdt.submit`.
+Before `sign` is called, the SDK checks every byte of the transaction: it must be the transfer you asked for and nothing else, with a fee limit of at most 100 TRX. When another device signs, use `usdt.build` and `usdt.submit`.
 
 ## Wait for the result
 
 `operations.wait(id)` returns only when the operation is `completed`. In every other case it throws:
 
-| Error                  | Meaning                                                                                                                                                                                                           |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OperationFailedError` | It ended as `failed`, `voided` or `expired`. See `error.code` and `error.operation`. When `error.operation.txHash` is set, look it up on the blockchain before you send again: the transfer can still have landed |
-| `WaitTimeoutError`     | It was still running after 2 minutes, or your `timeoutMs`. It can still complete, so do not order again. Call `wait` again                                                                                        |
+| Error                  | Meaning                                                                                                                    |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `OperationFailedError` | It ended as `failed`, `voided` or `expired`. See `error.code` and `error.operation`, and read the rule below               |
+| `WaitTimeoutError`     | It was still running after 2 minutes, or your `timeoutMs`. It can still complete, so do not order again. Call `wait` again |
+
+**Send again only when `error.operation.retryable === true`.** In every other case the transfer can have reached the blockchain, so check there first. A missing `txHash` proves nothing: with `BROADCAST_OUTCOME_UNKNOWN` we do not know yet if the transaction landed. For a rental, "send again" means to order it again with a new key.
+
+In rare cases a `completed` operation becomes `voided` later, because the blockchain dropped its transaction. You get an `operation.failed` webhook with the status `voided`. Treat the payout as not done and undo what you booked for it.
 
 ## Buy energy without an account (beta)
 
@@ -95,7 +100,8 @@ const delivered = await new Tronergy().checkout.waitForDelivery({ id: order.id, 
 - **Pay from your own wallet, not from an exchange.** An exchange can change the amount or send it late, and a refund goes to the wallet that paid.
 - A wrong or late amount is not delivered. Our staff refund it by hand.
 - The SDK never pays for you, and it never repeats `createOrder` on its own, because an order has no idempotency key. If the call fails without an answer, an order may exist. It costs nothing while it is unpaid, and it expires. Pay only an order you have in your hands.
-- `waitForDelivery` throws `CheckoutNotDeliveredError` when the payment will be refunded, and `CheckoutExpiredError` when no payment was seen.
+- `createOrder` throws `ORDER_MISMATCH` when the order is not for your recipient and energy. Do not pay it.
+- `waitForDelivery` throws `CheckoutNotDeliveredError` when there will be no delivery. Its text says if staff refund the payment: very small payments are not sent back. It throws `CheckoutExpiredError` when no payment was seen.
 
 ## All methods
 
@@ -132,7 +138,7 @@ The last argument of every method that sends one request:
 await tronergy.balance.get({ signal, timeoutMs: 5_000, maxRetries: 0 })
 ```
 
-Set `timeoutMs`, `maxRetries`, `baseUrl` and `fetch` for all requests in `new Tronergy({ ... })`. `timeoutMs` counts for one attempt and is 30 seconds by default.
+Set `timeoutMs`, `maxRetries`, `baseUrl` and `fetch` for all requests in `new Tronergy({ ... })`. `baseUrl` must use `https://`, except on your own computer, and redirects are never followed, so your key goes to no other host. `timeoutMs` counts for one attempt and is 30 seconds by default.
 
 ### Status, headers and request ID
 
@@ -142,7 +148,7 @@ const { data, response, requestId } = await tronergy.balance.get().withResponse(
 
 ## Errors and retries
 
-Every error is a `TronergyError` with a `code`, for example `INSUFFICIENT_BALANCE`. Match on `code` or on the class. The text can change.
+Every error is a `TronergyError` with a `code`, for example `INSUFFICIENT_BALANCE`. Match on `code` or on the class. The text can change. Some codes are short sentences, for example `Validation failed` or `Authentication required`.
 
 | Class                                          | When                                                   |
 | ---------------------------------------------- | ------------------------------------------------------ |
@@ -150,6 +156,7 @@ Every error is a `TronergyError` with a `code`, for example `INSUFFICIENT_BALANC
 | `AuthenticationError`, `PermissionDeniedError` | 401, 403                                               |
 | `NotFoundError`, `ConflictError`               | 404, 409                                               |
 | `RateLimitError`                               | 429, see `retryAfterMs`                                |
+| `BatchDispatchError`                           | No item of a batch could be started, see `batchId`     |
 | `ServerError`                                  | 5xx                                                    |
 | `ConnectionError`, `ConnectionTimeoutError`    | No answer. The API may still have received the request |
 | `RequestAbortedError`                          | Your `signal` was aborted                              |
@@ -157,15 +164,24 @@ Every error is a `TronergyError` with a `code`, for example `INSUFFICIENT_BALANC
 
 The first five groups are also an `APIError`, with `status`, `body`, `hint` and `requestId`.
 
-After a lost connection, a 429 or a 5xx, the SDK sends a request again, twice by default. It does this only when a repeat is safe. Every order with an API key carries an idempotency key, so a repeat never pays twice. If an order still fails, `error.idempotencyKey` is the key it used. Pass it again to repeat the same order:
+After a lost connection, a 429 or a 5xx, the SDK sends a request again, twice by default. It does this only when a repeat is safe. Every order with an API key carries an idempotency key, so a repeat never pays twice.
+
+Make the key yourself, and save it with your order before you call. Then you can repeat the order after any error, or after a crash of your own program:
 
 ```js
-await tronergy.energy.rent(rental, { idempotencyKey: error.idempotencyKey })
+const idempotencyKey = crypto.randomUUID() // save it first
+try {
+  await tronergy.energy.rent(rental, { idempotencyKey })
+} catch (error) {
+  if (!error.mayHaveBeenProcessed) throw error // a clear refusal: nothing was ordered
+  await tronergy.energy.rent(rental, { idempotencyKey }) // the same key, so the same order
+}
 ```
 
-The same key always returns the same order, also when that order failed. Use a new key, or another seller, only when you know that the first order ended without success.
-
-To be safe when your own program crashes, save a UUID with the order first and pass it as `idempotencyKey`.
+- `error.mayHaveBeenProcessed` is `true` when an attempt ended with a lost connection, a time limit, a 5xx or an answer that makes no sense. The order may exist then, even when a later attempt was refused with a 4xx.
+- The same key always returns the same order, also when that order failed. Use a new key, or another seller, only when you know that the first order ended without success.
+- Leave `idempotencyKey` out and the SDK makes a new key, which you find in `error.idempotencyKey`. A key that is present but `undefined` is an error, because it would be a second order.
+- `batches.submit` throws `BatchDispatchError` when no item could be started. Call `batches.retry(error.batchId)`.
 
 ## Webhooks
 
@@ -173,9 +189,13 @@ To be safe when your own program crashes, save a UUID with the order first and p
 import { verifyWebhook } from 'tronergy'
 
 app.post('/webhooks/tronergy', express.raw({ type: '*/*' }), async (request, response) => {
-  const event = await verifyWebhook({ body: request.body, headers: request.headers, secret })
-  // event.id, event.type, event.data
-  response.sendStatus(204)
+  try {
+    const event = await verifyWebhook({ body: request.body, headers: request.headers, secret })
+    // event.id, event.type, event.data
+    response.sendStatus(204)
+  } catch {
+    response.sendStatus(400)
+  }
 })
 ```
 
@@ -205,25 +225,26 @@ To try them without paying, [run the stand-in for the API on your computer](http
 
 ## Coming from 1.x
 
-| 1.x                                                            | 2.0                                                                     |
-| -------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `price()` `priceFeed()`                                        | `prices.current()` `prices.feed()`                                      |
-| `priceHistory(hours, energy)`                                  | `prices.history({ hours, energy })`                                     |
-| `balance()`                                                    | `balance.get()`                                                         |
-| `usdtTransferEnergy(transfer)`                                 | `usdt.requiredEnergy(transfer)`                                         |
-| `rentEnergy({ address, energy, idempotencyKey })`              | `energy.rent({ address, energy }, { idempotencyKey })`                  |
-| `sendUsdt({ ..., idempotencyKey })`                            | `usdt.send({ ... }, { idempotencyKey })`                                |
-| `buildUsdtTransfer(transfer)`                                  | `usdt.build(transfer)`, returns the transaction itself                  |
-| `relay(signed)`                                                | `usdt.submit(signed)`                                                   |
-| `estimate(request)` `execute(request)`                         | `relays.estimate(request)` `relays.submit(request, { idempotencyKey })` |
-| `operation(id)`                                                | `operations.get(id)`                                                    |
-| `api.listOperations({ client })` and other generated functions | A method for every endpoint, see above                                  |
+| 1.x                                                                               | 2.0                                                                     |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `price()` `priceFeed()`                                                           | `prices.current()` `prices.feed()`                                      |
+| `priceHistory(hours, energy)`                                                     | `prices.history({ hours, energy })`                                     |
+| `balance()`                                                                       | `balance.get()`                                                         |
+| `usdtTransferEnergy(transfer)`                                                    | `usdt.requiredEnergy(transfer)`                                         |
+| `rentEnergy({ address, energy, idempotencyKey })`                                 | `energy.rent({ address, energy }, { idempotencyKey })`                  |
+| `sendUsdt({ ..., idempotencyKey })`                                               | `usdt.send({ ... }, { idempotencyKey })`                                |
+| `buildUsdtTransfer(transfer)`                                                     | `usdt.build(transfer)`, returns the transaction itself                  |
+| `relay(signed)`                                                                   | `usdt.submit(signed)`                                                   |
+| `estimate(request)` `execute(request)`                                            | `relays.estimate(request)` `relays.submit(request, { idempotencyKey })` |
+| `operation(id)`                                                                   | `operations.get(id)`                                                    |
+| `tronergy.client`, `api.listOperations({ client })` and other generated functions | A method for every endpoint, see above                                  |
 
-Three changes in behaviour:
+Changes in behaviour:
 
 - `waitForOperation` returned a failed operation. `operations.wait` throws `OperationFailedError` instead.
 - `verifyWebhook` takes `headers` instead of `timestamp` and `signature`. It returns the event and throws when the request is not genuine. It returned `true` or `false`.
-- A timeout has the code `TIMEOUT`, no longer `NETWORK_ERROR`.
+- A timeout has the code `TIMEOUT`, no longer `NETWORK_ERROR`. Only a lost connection is `NETWORK_ERROR`.
+- `status` and `body` are only on an `APIError`. Other errors had `status` 0 and an empty `body`.
 
 All changes: [CHANGELOG.md](https://github.com/Tronergy/tronergy-packages/blob/main/packages/js/CHANGELOG.md)
 

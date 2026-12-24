@@ -14,21 +14,33 @@ A rewrite. The README has a table for the move from 1.x.
 - Lists that read the next pages on their own with `for await`.
 - `signal`, `timeoutMs` and `maxRetries` for a single request.
 - `withResponse()` for the status, headers and request ID.
-- `usdt.send` and `usdt.build` check that the transaction is the transfer you asked for before you sign it.
+- `usdt.send` and `usdt.build` check every byte of the transaction before you sign it. It must be the transfer you asked for and nothing else.
+- `error.mayHaveBeenProcessed` tells whether an order can exist although the call failed.
+- Addresses with a typing error are refused before anything is sent.
 - Examples for CommonJS, an Express payout server and a Telegram bot.
 
 ### Changed
 
+- `baseUrl` must use `https://`, except on your own computer. Redirects are not followed.
+- An `idempotencyKey` that is present but `undefined` is an error. It was a new order.
+- An order that the API does not confirm with an ID is an error, and so is a batch of which no item could be started.
 - `operations.wait` throws when an operation fails. `waitForOperation` returned it.
 - `verifyWebhook` takes the headers, returns the event, and throws when the request is not genuine.
+- A timeout has the code `TIMEOUT`. It was `NETWORK_ERROR`, which now only means a lost connection.
+- `status` and `body` are only on `APIError`. Every `TronergyError` had them.
 - An answer that breaks off in the middle counts as a lost connection, so an order is repeated with the same key.
 - A `Retry-After` of more than a minute is reported at once. 1.x tried again after a minute.
 - While waiting, a read that fails for a moment no longer ends the wait.
 
 ### Removed
 
-- The flat methods of 1.x, and the generated functions in `api`.
+- The flat methods of 1.x, `tronergy.client`, and the generated functions in `api`.
 - `examples/compare-energy-cost` inside the package. `npx tronergy compare` replaces it. The example is still on GitHub.
+
+### Fixed
+
+- `timeoutMs` could stop working after the garbage collector ran, and a request then waited for minutes.
+- The texts of errors name the wrong field, the cause of a lost connection, and the address of a 404.
 
 ## 1.0.1
 
