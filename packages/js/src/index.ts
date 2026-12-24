@@ -21,8 +21,9 @@ export { verifyWebhook } from './webhook.js'
 export const USDT_CONTRACT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'
 export const FINAL_STATUSES: readonly string[] = ['completed', 'failed', 'voided', 'expired']
 
-const VERSION = '1.0.1'
+const VERSION = '1.0.2'
 const DEFAULT_BASE_URL = 'https://apiv2.tronergy.io/api'
+const LONGEST_TIMER_MS = 2 ** 31 - 1
 const RENTAL_SECONDS = 3600
 const ENERGY_EXISTING_HOLDER = 65_000
 const ENERGY_NEW_HOLDER = 131_000
@@ -234,6 +235,7 @@ async function unwrap<Data>(
 ): Promise<NonNullable<Data>> {
   const { data, error, response } = await call
   if (response?.ok && data) return data
+  if (error instanceof TronergyError) throw error
   if (!response) {
     throw new TronergyError('NETWORK_ERROR', error instanceof Error ? error.message : 'The API could not be reached')
   }
@@ -252,19 +254,52 @@ function retryingFetch(send: typeof fetch, timeoutMs: number, maxRetries: number
     const request = new Request(input, init)
     const streaming = new URL(request.url).pathname.endsWith('/portal/stream')
     for (let attempt = 0; ; attempt += 1) {
-      const signal = streaming ? request.signal : AbortSignal.any([request.signal, AbortSignal.timeout(timeoutMs)])
       const lastAttempt = attempt >= maxRetries || streaming
       try {
-        const response = await send(new Request(request.clone(), { signal }))
+        const response = await sendWithin(send, request.clone(), request.signal, streaming ? undefined : timeoutMs)
+        if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
+          throw new TronergyError('REDIRECTED', 'The answer was a redirect, and the SDK does not follow it. Check baseUrl', response.status)
+        }
         const retry = response.status === 429 || (response.status >= 500 && isRepeatable(request))
         if (!retry || lastAttempt) return response
         await response.body?.cancel()
         await sleep(retryDelayMs(response, attempt))
       } catch (error) {
-        if (lastAttempt || request.signal.aborted || !isRepeatable(request)) throw error
+        if (error instanceof TronergyError || lastAttempt || request.signal.aborted || !isRepeatable(request)) throw error
         await sleep(retryDelayMs(undefined, attempt))
       }
     }
+  }
+}
+
+/**
+ * A `Request` made with a signal forgets it when the garbage collector runs, an own `fetch` may take only its first
+ * argument, and Node 20 can lose `AbortSignal.timeout`. So the signal is in both places, the timer is our own, and the
+ * race ends the call in any case. Without `timeoutMs` the answer is a stream, and its body is not read here.
+ */
+async function sendWithin(send: typeof fetch, request: Request, outer: AbortSignal, timeoutMs?: number): Promise<Response> {
+  outer.throwIfAborted()
+  const controller = new AbortController()
+  let stop = (_reason: unknown) => {}
+  const stopped = new Promise<never>((_, reject) => {
+    stop = (reason) => {
+      reject(reason)
+      controller.abort(reason)
+    }
+  })
+  stopped.catch(() => {}) // An own `fetch` can throw at once. Then nobody listens, and Node would end the program.
+  outer.addEventListener('abort', () => stop(outer.reason), { once: true })
+  const timeUp = () => stop(new DOMException('The operation was aborted due to timeout', 'TimeoutError'))
+  const timer = timeoutMs === undefined ? undefined : setTimeout(timeUp, Math.min(timeoutMs, LONGEST_TIMER_MS))
+  const limits = { signal: controller.signal, redirect: 'manual' } as const
+  try {
+    const response = await Promise.race([send(new Request(request, limits), limits), stopped])
+    const isRedirect = response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)
+    if (timeoutMs === undefined || isRedirect) return response
+    const text = await Promise.race([response.text(), stopped])
+    return new Response(text || null, { status: response.status, statusText: response.statusText, headers: response.headers })
+  } finally {
+    clearTimeout(timer)
   }
 }
 

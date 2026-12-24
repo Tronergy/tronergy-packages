@@ -1,6 +1,6 @@
 {
   "name": "tronergy",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Rent TRON energy from Node.js before a USDT TRC-20 transfer, compare it with burning TRX, or send USDT from a wallet that holds no TRX. Official Tronergy SDK.",
   "license": "MIT",
   "author": "Tronergy (https://tronergy.io)",
