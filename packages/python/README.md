@@ -14,10 +14,8 @@ Your user's private key never goes to Tronergy. You sign locally and send only t
 ## Install
 
 ```sh
-pip install https://github.com/Tronergy/tronergy-packages/releases/download/python-v1.0.0/tronergy-1.0.0-py3-none-any.whl
+pip install tronergy
 ```
-
-The package is not on PyPI yet. If you find `tronergy` there, it is not ours, so do not install it by that name.
 
 Needs Python 3.9 or newer.
 
@@ -81,6 +79,8 @@ Complete payout script that does all of this: [examples/payout/payout.py](exampl
 Every failed call raises a `TronergyError`. Match on its `code`, for example `INSUFFICIENT_BALANCE`. The text can change.
 
 The SDK retries on its own after a network error, a 429 or a 5xx answer. Each order carries an idempotency key, so a retry never pays twice. To be safe after a crash of your own program, save a UUID with the order and pass it as `idempotency_key`: the same key always returns the first order.
+
+A request that has no complete answer after 30 seconds counts as a network error. Change the limit with `Tronergy(api_key, timeout=10)`.
 
 ## Webhooks
 

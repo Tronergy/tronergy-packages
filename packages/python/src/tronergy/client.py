@@ -4,8 +4,12 @@ import hashlib
 import hmac
 import json
 import re
+import threading
 import time
 import uuid
+from concurrent.futures import Future
+from concurrent.futures import TimeoutError as FutureTimeoutError
+from contextvars import copy_context
 from typing import Any, Callable, Dict, List, Optional, TypeVar
 
 import certifi
@@ -29,6 +33,7 @@ from .generated.models.operation import Operation
 from .generated.models.price_feed import PriceFeed
 from .generated.models.price_history import PriceHistory
 from .generated.models.rate import Rate
+from .generated.rest import RESTResponse
 
 USDT_CONTRACT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
 FINAL_STATUSES = frozenset({"completed", "failed", "voided", "expired"})
@@ -82,6 +87,44 @@ def verify_webhook(
     return any(hmac.compare_digest(value.encode(), expected.encode()) for value in given)
 
 
+class _ApiClient(ApiClient):
+    """Gives every call a time limit, also those of the generated classes.
+
+    urllib3 only limits the wait for the next bytes, so an answer that arrives very slowly would never time out.
+    """
+
+    def __init__(self, configuration: Configuration, timeout: float) -> None:
+        super().__init__(configuration)
+        self._timeout = timeout
+
+    def call_api(self, *args: Any, _request_timeout: Any = None, **kwargs: Any) -> RESTResponse:
+        limit = _request_timeout or self._timeout
+        call = super().call_api
+
+        def request() -> RESTResponse:
+            response = call(*args, **{**kwargs, "_request_timeout": limit})
+            response.read()  # type: ignore[no-untyped-call]
+            return response
+
+        if not limit or not isinstance(limit, (int, float)):
+            return request()
+        answer: Future[RESTResponse] = Future()
+
+        def run() -> None:
+            try:
+                answer.set_result(request())
+            except BaseException as error:
+                answer.set_exception(error)
+
+        threading.Thread(target=copy_context().run, args=(run,), daemon=True).start()
+        try:
+            return answer.result(limit)
+        except FutureTimeoutError:
+            if answer.done():
+                return answer.result()
+            raise urllib3.exceptions.TimeoutError(f"No complete answer within {limit} seconds") from None
+
+
 class Tronergy:
     """Client for the Tronergy API. Prices work without ``api_key``, everything else needs one.
 
@@ -98,10 +141,9 @@ class Tronergy:
         configuration = Configuration(host=base_url, api_key={"apiKey": api_key} if api_key else None)
         configuration.retries = False
         configuration.ssl_ca_cert = certifi.where()
-        self.api_client = ApiClient(configuration)
-        self.api_client.user_agent = "tronergy-python/1.0.0"
+        self.api_client = _ApiClient(configuration, float(timeout))
+        self.api_client.user_agent = "tronergy-python/1.0.1"
         self._has_key = bool(api_key)
-        self._timeout = float(timeout)
         self._max_retries = max_retries
         self._pricing = PricingApi(self.api_client)
         self._relays = RelaysApi(self.api_client)
@@ -110,27 +152,25 @@ class Tronergy:
 
     def price(self, energy: int = _ENERGY_EXISTING_HOLDER) -> Rate:
         """Current price of ``energy`` units. No API key needed."""
-        return self._call(lambda: self._pricing.get_rate(energy=energy, _request_timeout=self._timeout))
+        return self._call(lambda: self._pricing.get_rate(energy=energy))
 
     def price_feed(self) -> PriceFeed:
         """Current price of one gasless USDT transfer. No API key needed."""
-        return self._call(lambda: self._pricing.get_price_feed(_request_timeout=self._timeout))
+        return self._call(lambda: self._pricing.get_price_feed())
 
     def price_history(self, hours: int = 48, energy: int = _ENERGY_EXISTING_HOLDER) -> PriceHistory:
         """Hourly prices, at most 168 hours back. No API key needed."""
-        return self._call(
-            lambda: self._pricing.get_price_history(hours=hours, energy=energy, _request_timeout=self._timeout)
-        )
+        return self._call(lambda: self._pricing.get_price_history(hours=hours, energy=energy))
 
     def balance(self) -> Balance:
         """Your prepaid balance in TRX."""
         self._require_key()
-        return self._call(lambda: self._balance.get_balance(_request_timeout=self._timeout))
+        return self._call(lambda: self._balance.get_balance())
 
     def estimate(self, mode: str, payload: Dict[str, Any]) -> Estimate:
         self._require_key()
         request = EstimateRequest.model_validate({"chain": "tron", "mode": mode, "payload": payload})
-        return self._call(lambda: self._relays.estimate_relay(request, _request_timeout=self._timeout))
+        return self._call(lambda: self._relays.estimate_relay(request))
 
     def execute(
         self,
@@ -152,7 +192,7 @@ class Tronergy:
             "quoteId": quote_id,
         }
         request = ExecuteRequest.model_validate({name: value for name, value in fields.items() if value is not None})
-        return self._call(lambda: self._relays.execute_relay(request, _request_timeout=self._timeout))
+        return self._call(lambda: self._relays.execute_relay(request))
 
     def usdt_transfer_energy(self, sender: str, recipient: str, amount: str) -> int:
         """Energy one USDT transfer needs. Sending to an address that holds no USDT needs about twice as much.
@@ -201,7 +241,7 @@ class Tronergy:
                 "parameter": _usdt_transfer_parameters(recipient, amount),
             }
         )
-        return self._call(lambda: self._relays.construct_transaction(request, _request_timeout=self._timeout))
+        return self._call(lambda: self._relays.construct_transaction(request))
 
     def relay(self, signed_transaction: Dict[str, Any], idempotency_key: Optional[str] = None) -> ExecuteResult:
         """Relay a transaction your user signed. You pay its network cost."""
@@ -226,7 +266,7 @@ class Tronergy:
 
     def operation(self, operation_id: str) -> Operation:
         self._require_key()
-        result = self._call(lambda: self._operations.get_operation(operation_id, _request_timeout=self._timeout))
+        result = self._call(lambda: self._operations.get_operation(operation_id))
         return result.operation
 
     def wait_for_operation(self, operation_id: str, timeout: float = 120.0, interval: float = 2.0) -> Operation:

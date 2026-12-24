@@ -2,9 +2,13 @@ import hashlib
 import hmac
 import json
 import os
+import threading
+import time
 import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
+import urllib3
 
 from tronergy import Tronergy, TronergyError, to_usdt_units, verify_webhook
 from tronergy.generated.api import APIKeysApi, BalanceApi, BatchesApi, OperationsApi, RelaysApi, WebhooksApi
@@ -97,6 +101,77 @@ def test_unreachable_api():
     with pytest.raises(TronergyError) as error:
         Tronergy(KEY, base_url="http://127.0.0.1:9", max_retries=0).balance()
     assert error.value.code == "NETWORK_ERROR"
+
+
+@pytest.fixture
+def bad_server():
+    """/301 to /308 redirect to /stolen, /hang never answers, /headers and /body send a little for ever."""
+    requests = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def answer(self):
+            requests.append(self.path)
+            kind = self.path.split("/")[1]
+            if kind.isdigit():
+                self.send_response(int(kind))
+                self.send_header("Location", f"http://localhost:{self.server.server_port}/stolen")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            if kind == "body":
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+            if kind == "headers":
+                self.wfile.write(b"HTTP/1.1 200 OK\r\n")
+            try:
+                for _ in range(100):
+                    time.sleep(0.05)
+                    if kind != "hang":
+                        self.wfile.write(b"x: 1\r\n" if kind == "headers" else b" ")
+            except OSError:
+                pass
+
+        do_GET = do_POST = answer
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}", requests
+    server.shutdown()
+
+
+@pytest.mark.parametrize("status", [301, 302, 303, 307, 308])
+def test_a_redirect_never_gets_the_key_or_the_order(bad_server, status):
+    url, requests = bad_server
+    client = Tronergy(KEY, base_url=f"{url}/{status}")
+    for call in (client.balance, lambda: client.rent_energy(SENDER, 65_000)):
+        with pytest.raises(TronergyError) as error:
+            call()
+        assert (error.value.code, error.value.status) == (f"HTTP_{status}", status)
+    assert len(requests) == 2 and "/stolen" not in requests
+
+
+@pytest.mark.parametrize("kind", ["hang", "headers", "body"])
+def test_the_timeout_limits_the_whole_request(bad_server, kind):
+    client = Tronergy(KEY, base_url=f"{bad_server[0]}/{kind}", timeout=0.3, max_retries=0)
+    for call in (client.balance, lambda: client.rent_energy(SENDER, 65_000)):
+        started = time.monotonic()
+        with pytest.raises(TronergyError) as error:
+            call()
+        assert error.value.code == "NETWORK_ERROR"
+        assert time.monotonic() - started < 2
+
+
+def test_the_timeout_limits_generated_classes_too(bad_server):
+    client = Tronergy(KEY, base_url=f"{bad_server[0]}/hang", timeout=0.3)
+    started = time.monotonic()
+    with pytest.raises(urllib3.exceptions.TimeoutError):
+        OperationsApi(client.api_client).list_operations()
+    assert time.monotonic() - started < 2
 
 
 def test_too_small_a_rental(client):
