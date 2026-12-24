@@ -1,0 +1,17 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/gas_tank/portal/balance",
+    "body": null
+  },
+  "status": 200,
+  "body": {
+    "ok": true,
+    "chain": "tron",
+    "environment": "live",
+    "currency": "TRX",
+    "available": "50",
+    "inflight": "0",
+    "total": "50"
+  }
+}

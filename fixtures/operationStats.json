@@ -1,0 +1,17 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/chain_relayers/portal/operations/stats",
+    "body": null
+  },
+  "status": 200,
+  "body": {
+    "ok": true,
+    "relaysToday": 3,
+    "completedToday": 1,
+    "failedToday": 1,
+    "avgCostNative": "1.2835",
+    "avgCostUsd": "0.36",
+    "unit": "TRX"
+  }
+}

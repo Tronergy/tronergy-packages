@@ -1,0 +1,32 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/chain_relayers/portal/estimate",
+    "body": {
+      "chain": "tron",
+      "mode": "delegate_energy",
+      "payload": {
+        "target_address": "TJRabPrwbZy45sbavfcjinPJC18kjpRTv8",
+        "token": "USDT",
+        "operation": "transfer"
+      }
+    }
+  },
+  "status": 200,
+  "body": {
+    "ok": true,
+    "chain": "tron",
+    "mode": "delegate_energy",
+    "estimatedCostNative": "1.283500",
+    "estimatedCostUsd": "0.15402000",
+    "unit": "TRX",
+    "breakdown": {
+      "energyAmount": 65000,
+      "requestedEnergyAmount": 65000,
+      "effectiveEnergyAmount": 65000,
+      "minEnergyAmount": 32000,
+      "recipientActivated": true,
+      "recipientHasTokenBalance": false
+    }
+  }
+}

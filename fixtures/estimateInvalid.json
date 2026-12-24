@@ -1,0 +1,25 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/chain_relayers/portal/estimate",
+    "body": {
+      "chain": "tron"
+    }
+  },
+  "status": 422,
+  "body": {
+    "ok": false,
+    "error": "Validation failed",
+    "details": {
+      "formErrors": [],
+      "fieldErrors": {
+        "mode": [
+          "Invalid input: expected string, received undefined"
+        ],
+        "payload": [
+          "Invalid input: expected record, received undefined"
+        ]
+      }
+    }
+  }
+}

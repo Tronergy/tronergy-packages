@@ -1,0 +1,25 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/gas_tank/portal/accounts",
+    "body": null
+  },
+  "status": 200,
+  "body": {
+    "ok": true,
+    "accounts": [
+      {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "chain": "tron",
+        "environment": "live",
+        "status": "active",
+        "balance": {
+          "available": "0",
+          "inflight": "0"
+        },
+        "currency": "TRX",
+        "currencyPrecision": 6
+      }
+    ]
+  }
+}

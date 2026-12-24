@@ -1,0 +1,27 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/customer_api_keys/portal/keys",
+    "body": null
+  },
+  "status": 200,
+  "body": {
+    "ok": true,
+    "items": [
+      {
+        "id": "00000000-0000-4000-8000-000000000020",
+        "name": "rec",
+        "keyPrefix": "omk_xxxxxxxx",
+        "description": null,
+        "expiresAt": null,
+        "lastUsedAt": "2026-12-24T02:51:32.298Z",
+        "createdAt": "2026-12-24T02:51:20.139Z"
+      }
+    ],
+    "total": 1,
+    "page": 1,
+    "pageSize": 20,
+    "activeCount": 1,
+    "limit": 25
+  }
+}

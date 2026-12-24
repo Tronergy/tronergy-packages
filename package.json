@@ -1,0 +1,23 @@
+{
+  "name": "tronergy-packages",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Source of the official Tronergy API file and packages.",
+  "type": "module",
+  "scripts": {
+    "spec": "redocly lint openapi/openapi.yaml && redocly bundle openapi/openapi.yaml -o openapi/openapi.json && node scripts/spec-without-stream.mjs",
+    "generate": "sh scripts/generate.sh",
+    "check": "sh scripts/check.sh",
+    "release": "node scripts/release.mjs"
+  },
+  "devDependencies": {
+    "@hey-api/openapi-ts": "0.99.0",
+    "@redocly/cli": "2.98.0",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "newman": "6.2.3",
+    "openapi-to-postmanv2": "6.5.0",
+    "typescript": "5.9.3"
+  }
+}

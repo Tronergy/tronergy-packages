@@ -1,0 +1,12 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/chain_relayers/portal/operations/00000000-0000-4000-8000-000000000017",
+    "body": null
+  },
+  "status": 404,
+  "body": {
+    "ok": false,
+    "error": "Operation not found"
+  }
+}

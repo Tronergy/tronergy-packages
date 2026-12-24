@@ -1,0 +1,23 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/gas_tank/portal/accounts/00000000-0000-4000-8000-000000000006/alerts",
+    "body": null
+  },
+  "status": 200,
+  "body": {
+    "ok": true,
+    "config": {
+      "gasTankAccountId": "00000000-0000-4000-8000-000000000006",
+      "lowBalanceEnabled": true,
+      "lowBalanceThreshold": null,
+      "effectiveLowBalanceThreshold": "10000000",
+      "lowBalanceThresholdSource": "default",
+      "automaticLowBalanceThreshold": true,
+      "lowBalanceFloor": "10000000",
+      "budgetCapEnabled": false,
+      "budgetCapAmount": null,
+      "budgetWarnPercent": 80
+    }
+  }
+}

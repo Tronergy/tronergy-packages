@@ -1,0 +1,36 @@
+# Started by `npm run release js|python|php|n8n`, which pushes a version tag. Puts the built files in a GitHub release.
+# It has no access to npm, PyPI or Packagist.
+name: Release on GitHub
+
+on:
+  push:
+    tags: ['js-v*', 'python-v*', 'php-v*', 'n8n-v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 24
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+      - run: npm ci --prefix packages/js --ignore-scripts
+      - run: npm ci --prefix packages/n8n-nodes-tronergy --ignore-scripts
+      - name: Build the files and create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          name="${TAG%%-v*}"
+          node --input-type=module -e "
+            import { versions } from './scripts/release.mjs'
+            const [name, tag] = process.argv.slice(1)
+            if (tag !== name + '-v' + versions[name]()[0]) throw new Error('The tag does not match the version')
+          " "$name" "$TAG"
+          node scripts/build-release.mjs "$name"
+          gh release create "$TAG" build/release/"$name"/* --verify-tag --title "$TAG" \
+            --notes "How to install: https://github.com/Tronergy/tronergy-packages#install"

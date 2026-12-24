@@ -1,0 +1,12 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/gas_tank/portal/balance",
+    "body": null
+  },
+  "status": 401,
+  "body": {
+    "ok": false,
+    "error": "Authentication required"
+  }
+}

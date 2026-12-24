@@ -1,0 +1,25 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/chain_relayers/portal/execute",
+    "body": {
+      "chain": "tron",
+      "mode": "delegate_energy",
+      "idempotencyKey": "x",
+      "payload": {}
+    }
+  },
+  "status": 422,
+  "body": {
+    "ok": false,
+    "error": "Validation failed",
+    "details": {
+      "formErrors": [],
+      "fieldErrors": {
+        "idempotencyKey": [
+          "Invalid UUID"
+        ]
+      }
+    }
+  }
+}

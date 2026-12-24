@@ -1,0 +1,36 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/chain_relayers/portal/operations/00000000-0000-4000-8000-000000000011",
+    "body": null
+  },
+  "status": 200,
+  "body": {
+    "ok": true,
+    "operation": {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "chain": "tron",
+      "mode": "delegate_energy",
+      "status": "pending",
+      "environment": "live",
+      "estimatedFee": "1.283500000000000000",
+      "estimatedFeeUsd": "0.360000",
+      "actualFee": null,
+      "actualFeeUsd": null,
+      "feeUnit": "TRX",
+      "errorCode": null,
+      "errorMessage": null,
+      "retryable": false,
+      "txHash": null,
+      "txHashSecondary": null,
+      "userAddress": "TJRabPrwbZy45sbavfcjinPJC18kjpRTv8",
+      "chainDetails": {
+        "energyRequested": 65000
+      },
+      "progress": null,
+      "timing": null,
+      "createdAt": "2026-12-24T02:51:26.757Z",
+      "updatedAt": "2026-12-24T02:51:26.757Z"
+    }
+  }
+}

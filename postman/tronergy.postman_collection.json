@@ -1,0 +1,1135 @@
+{
+  "info": {
+    "_postman_id": "6f0d4b1e-52c7-4f0c-9a53-1d2f6e8c7a10",
+    "name": "Tronergy API",
+    "description": "Tronergy API: rent TRON energy and send USDT (TRC-20) from wallets that hold no TRX.\n\nStart with \"Current energy price\". It needs no account and returns a live price.\n\nFor the other requests:\n1. Create an API key at https://dash.tronergy.io\n2. Put it in the apiKey variable of a private fork, never of a public one. To use Postman Vault instead, save the key there as tronergy-api-key, open the Authorization tab of this collection and replace {{apiKey}} with {{vault:tronergy-api-key}}\n3. Run Estimate before Execute\n\nExecute runs on TRON mainnet and spends real TRX from your prepaid balance. There is no test network.\n\nDocs: https://docs.tronergy.io",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {
+        "key": "key",
+        "value": "x-api-key",
+        "type": "string"
+      },
+      {
+        "key": "value",
+        "value": "{{apiKey}}",
+        "type": "string"
+      },
+      {
+        "key": "in",
+        "value": "header",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://apiv2.tronergy.io/api"
+    },
+    {
+      "key": "apiKey",
+      "value": "",
+      "description": "Your key from https://dash.tronergy.io. Never save a key in a public fork. To use Postman Vault instead, see the collection description."
+    },
+    {
+      "key": "address",
+      "value": "",
+      "description": "Your TRON wallet address"
+    },
+    {
+      "key": "recipient",
+      "value": "",
+      "description": "The TRON address that gets the USDT"
+    },
+    {
+      "key": "signedTransaction",
+      "value": "{}",
+      "description": "The signed transaction as JSON, see folder 3"
+    },
+    {
+      "key": "operationId",
+      "value": "",
+      "description": "Filled in by Execute"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Try it without a key",
+      "description": "Live prices. No account and no API key needed.",
+      "item": [
+        {
+          "name": "Current energy price",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/relayer_tron/public/rate?energy=65000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "relayer_tron",
+                "public",
+                "rate"
+              ],
+              "query": [
+                {
+                  "key": "energy",
+                  "value": "65000",
+                  "description": "Energy units to price. Rounded up to a whole thousand (to ten thousand above 200,000, to a hundred thousand above 2,000,000). 65,000 is one USDT transfer to an address that holds USDT, 131,000 is one to an address that does not."
+                }
+              ]
+            },
+            "description": "What an amount of energy costs right now. Energy only: bandwidth and account activation are not included. Answers are cached for 30 seconds. Limit: 60 requests per minute per IP address.\n\nNo API key needed.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "Example answer",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/relayer_tron/public/rate?energy=65000",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "relayer_tron",
+                    "public",
+                    "rate"
+                  ],
+                  "query": [
+                    {
+                      "key": "energy",
+                      "value": "65000",
+                      "description": "Energy units to price. Rounded up to a whole thousand (to ten thousand above 200,000, to a hundred thousand above 2,000,000). 65,000 is one USDT transfer to an address that holds USDT, 131,000 is one to an address that does not."
+                    }
+                  ]
+                },
+                "description": "What an amount of energy costs right now. Energy only: bandwidth and account activation are not included. Answers are cached for 30 seconds. Limit: 60 requests per minute per IP address.\n\nNo API key needed.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "code": 200,
+              "status": "OK",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"ok\": true,\n  \"currency\": \"TRX\",\n  \"energy\": 65000,\n  \"billedEnergy\": 65000,\n  \"priceTrx\": \"1.283500\",\n  \"priceSun\": \"1283500\",\n  \"sunPerEnergy\": 19.7462,\n  \"quotedAt\": \"2026-12-24T02:47:24.309Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Price of one gasless USDT transfer",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/relayer_tron/public/price-feed?soft=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "relayer_tron",
+                "public",
+                "price-feed"
+              ],
+              "query": [
+                {
+                  "key": "soft",
+                  "value": "1",
+                  "description": "Send `1` to get `200` with `ok: false` and `available: false` instead of `503` when no price is available."
+                }
+              ]
+            },
+            "description": "The all-in price of one gasless USDT transfer, for a recipient that holds USDT and for one whose USDT balance is 0. Answers are cached for 45 seconds. Limit: 300 requests per minute per IP address.\n\nNo API key needed.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "Example answer",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/relayer_tron/public/price-feed?soft=1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "relayer_tron",
+                    "public",
+                    "price-feed"
+                  ],
+                  "query": [
+                    {
+                      "key": "soft",
+                      "value": "1",
+                      "description": "Send `1` to get `200` with `ok: false` and `available: false` instead of `503` when no price is available."
+                    }
+                  ]
+                },
+                "description": "The all-in price of one gasless USDT transfer, for a recipient that holds USDT and for one whose USDT balance is 0. Answers are cached for 45 seconds. Limit: 300 requests per minute per IP address.\n\nNo API key needed.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "code": 200,
+              "status": "OK",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"ok\": true,\n  \"version\": 1,\n  \"currency\": \"TRX\",\n  \"unit\": \"per_transaction\",\n  \"quotedAt\": \"2026-12-24T02:47:30.883Z\",\n  \"sunPerEnergy\": 19.7462,\n  \"energy\": [\n    {\n      \"energy\": 65000,\n      \"billedEnergy\": 65000,\n      \"priceSun\": \"1283500\",\n      \"priceTrx\": \"1.283500\",\n      \"unit\": \"per_transaction\"\n    },\n    {\n      \"energy\": 131000,\n      \"billedEnergy\": 131000,\n      \"priceSun\": \"2596900\",\n      \"priceTrx\": \"2.596900\",\n      \"unit\": \"per_transaction\"\n    }\n  ],\n  \"usdtTransfer\": {\n    \"senderTrxRequired\": \"0\",\n    \"existingRecipient\": {\n      \"recipient\": \"holds_usdt\",\n      \"energy\": 65000,\n      \"energyTrx\": \"1.283500\",\n      \"bandwidthTrx\": \"0.449000\",\n      \"networkFeeTrx\": \"0.267000\",\n      \"totalTrx\": \"1.999500\",\n      \"totalSun\": \"1999500\",\n      \"unit\": \"per_transaction\"\n    },\n    \"newRecipient\": {\n      \"recipient\": \"new_usdt_holder\",\n      \"energy\": 131000,\n      \"energyTrx\": \"2.596900\",\n      \"bandwidthTrx\": \"0.449000\",\n      \"networkFeeTrx\": \"0.267000\",\n      \"totalTrx\": \"3.312900\",\n      \"totalSun\": \"3312900\",\n      \"unit\": \"per_transaction\"\n    },\n    \"inactiveSenderActivationTrx\": \"1.000000\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Hourly price history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/relayer_tron/public/price-history?hours=48&energy=65000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "relayer_tron",
+                "public",
+                "price-history"
+              ],
+              "query": [
+                {
+                  "key": "hours",
+                  "value": "48",
+                  "description": "Hours to return."
+                },
+                {
+                  "key": "energy",
+                  "value": "65000",
+                  "description": "Energy units each price is for."
+                }
+              ]
+            },
+            "description": "The price for each hour over a recent window. Answers can be about 5 minutes old. `priceTrx` is a number here, not a string.\n\nNo API key needed.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "Example answer",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/relayer_tron/public/price-history?hours=48&energy=65000",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "relayer_tron",
+                    "public",
+                    "price-history"
+                  ],
+                  "query": [
+                    {
+                      "key": "hours",
+                      "value": "48",
+                      "description": "Hours to return."
+                    },
+                    {
+                      "key": "energy",
+                      "value": "65000",
+                      "description": "Energy units each price is for."
+                    }
+                  ]
+                },
+                "description": "The price for each hour over a recent window. Answers can be about 5 minutes old. `priceTrx` is a number here, not a string.\n\nNo API key needed.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "code": 200,
+              "status": "OK",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"ok\": true,\n  \"currency\": \"TRX\",\n  \"energy\": 65000,\n  \"interval\": \"hour\",\n  \"window\": {\n    \"from\": \"2026-12-24T00:00:00.000Z\",\n    \"to\": \"2026-12-24T03:00:00.000Z\"\n  },\n  \"latest\": {\n    \"time\": \"2026-12-24T02:00:00.000Z\",\n    \"priceTrx\": 1.2835,\n    \"sunPerEnergy\": 19.7462,\n    \"basis\": \"quote\"\n  },\n  \"points\": [\n    {\n      \"time\": \"2026-12-24T01:00:00.000Z\",\n      \"priceTrx\": 1.4135,\n      \"sunPerEnergy\": 21.7462,\n      \"basis\": \"quote\"\n    },\n    {\n      \"time\": \"2026-12-24T02:00:00.000Z\",\n      \"priceTrx\": 1.2835,\n      \"sunPerEnergy\": 19.7462,\n      \"basis\": \"quote\"\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Rent energy",
+      "description": "Set the `apiKey` and `address` variables first. `address` is the wallet you send USDT from. Run Estimate before Execute. A rental lasts 1 hour and covers energy only, not bandwidth.",
+      "item": [
+        {
+          "name": "Estimate a rental",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/chain_relayers/portal/estimate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "chain_relayers",
+                "portal",
+                "estimate"
+              ]
+            },
+            "description": "Returns what a relay or an energy rental will cost. Nothing is bought or charged. Limit: 30 per minute.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"chain\": \"tron\",\n  \"mode\": \"delegate_energy\",\n  \"payload\": {\n    \"target_address\": \"{{address}}\",\n    \"energy_amount\": 65000,\n    \"duration_seconds\": 3600\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Example answer",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/chain_relayers/portal/estimate",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "chain_relayers",
+                    "portal",
+                    "estimate"
+                  ]
+                },
+                "description": "Returns what a relay or an energy rental will cost. Nothing is bought or charged. Limit: 30 per minute.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"chain\": \"tron\",\n  \"mode\": \"delegate_energy\",\n  \"payload\": {\n    \"target_address\": \"{{address}}\",\n    \"energy_amount\": 65000,\n    \"duration_seconds\": 3600\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "code": 200,
+              "status": "OK",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"ok\": true,\n  \"chain\": \"tron\",\n  \"mode\": \"delegate_energy\",\n  \"estimatedCostNative\": \"1.283500\",\n  \"estimatedCostUsd\": \"0.15402000\",\n  \"unit\": \"TRX\",\n  \"breakdown\": {\n    \"energyAmount\": 65000,\n    \"effectiveEnergyAmount\": 65000,\n    \"minEnergyAmount\": 32000,\n    \"recipientActivated\": true\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Execute: rent energy (spends TRX)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const answer = pm.response.json()",
+                  "if (answer.operationId) pm.collectionVariables.set('operationId', answer.operationId)"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/chain_relayers/portal/execute",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "chain_relayers",
+                "portal",
+                "execute"
+              ]
+            },
+            "description": "WARNING: this runs on TRON mainnet and spends real TRX from your prepaid balance. There is no test network.\n\nPostman makes a new `idempotencyKey` for every Send, so every Send is a new paid order. In your own code, save the key with the order and reuse it to retry.\n\nRuns on TRON mainnet and spends real TRX from your prepaid balance. Checks the request, holds the cost, then runs the relay in the background. Follow it with Get an operation or a webhook. Limit: 100 per minute, shared with batch items.\n\nCreate one UUID per relay for `idempotencyKey` and reuse it only to retry the same relay. A repeated key returns the first operation and creates nothing new.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"chain\": \"tron\",\n  \"mode\": \"delegate_energy\",\n  \"idempotencyKey\": \"{{$guid}}\",\n  \"payload\": {\n    \"target_address\": \"{{address}}\",\n    \"energy_amount\": 65000,\n    \"duration_seconds\": 3600\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Example answer",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/chain_relayers/portal/execute",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "chain_relayers",
+                    "portal",
+                    "execute"
+                  ]
+                },
+                "description": "WARNING: this runs on TRON mainnet and spends real TRX from your prepaid balance. There is no test network.\n\nPostman makes a new `idempotencyKey` for every Send, so every Send is a new paid order. In your own code, save the key with the order and reuse it to retry.\n\nRuns on TRON mainnet and spends real TRX from your prepaid balance. Checks the request, holds the cost, then runs the relay in the background. Follow it with Get an operation or a webhook. Limit: 100 per minute, shared with batch items.\n\nCreate one UUID per relay for `idempotencyKey` and reuse it only to retry the same relay. A repeated key returns the first operation and creates nothing new.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"chain\": \"tron\",\n  \"mode\": \"delegate_energy\",\n  \"idempotencyKey\": \"{{$guid}}\",\n  \"payload\": {\n    \"target_address\": \"{{address}}\",\n    \"energy_amount\": 65000,\n    \"duration_seconds\": 3600\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "code": 202,
+              "status": "Accepted",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"ok\": true,\n  \"operationId\": \"00000000-0000-4000-8000-000000000003\",\n  \"status\": \"pending\",\n  \"estimate\": {\n    \"estimatedCostNative\": \"1.283500\",\n    \"estimatedCostUsd\": \"0.154020\",\n    \"unit\": \"TRX\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get the rental",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/chain_relayers/portal/operations/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "chain_relayers",
+                "portal",
+                "operations",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{operationId}}"
+                }
+              ]
+            },
+            "description": "The energy is on the address when `status` is `completed`.\n\nOne operation with its status, cost and transaction hashes. `completed`, `failed`, `voided` and `expired` are final."
+          },
+          "response": [
+            {
+              "name": "Example answer",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/chain_relayers/portal/operations/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "chain_relayers",
+                    "portal",
+                    "operations",
+                    ":id"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "{{operationId}}"
+                    }
+                  ]
+                },
+                "description": "The energy is on the address when `status` is `completed`.\n\nOne operation with its status, cost and transaction hashes. `completed`, `failed`, `voided` and `expired` are final."
+              },
+              "code": 200,
+              "status": "OK",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"ok\": true,\n  \"operation\": {\n    \"id\": \"00000000-0000-4000-8000-000000000003\",\n    \"chain\": \"tron\",\n    \"mode\": \"delegate_energy\",\n    \"status\": \"completed\",\n    \"environment\": \"live\",\n    \"estimatedFee\": \"1.283500000000000000\",\n    \"estimatedFeeUsd\": \"0.154020\",\n    \"actualFee\": \"1.283500000000000000\",\n    \"actualFeeUsd\": \"0.154020\",\n    \"feeUnit\": \"TRX\",\n    \"errorCode\": null,\n    \"errorMessage\": null,\n    \"retryable\": false,\n    \"txHash\": \"c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00\",\n    \"txHashSecondary\": null,\n    \"userAddress\": \"TJRabPrwbZy45sbavfcjinPJC18kjpRTv8\",\n    \"createdAt\": \"2026-12-24T02:51:26.752Z\",\n    \"updatedAt\": \"2026-12-24T02:51:30.120Z\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Send USDT without TRX",
+      "description": "Postman can not sign a TRON transaction. Do that step yourself, outside Postman:\n\n1. Run **Build the transfer**.\n2. Copy `unsignedTxs[0].tx` and sign it in your own code, for example with TronWeb. Never paste a private key into Postman.\n3. Put the signed transaction, as JSON, in the `signedTransaction` variable. It expires a few minutes after step 1.\n4. Run **Execute**.",
+      "item": [
+        {
+          "name": "Build the transfer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/chain_relayers/portal/construct-tx",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "chain_relayers",
+                "portal",
+                "construct-tx"
+              ]
+            },
+            "description": "Builds the TRON transactions your user signs, with a quote. They expire after about 5 minutes. Sign them exactly as returned. For a swap, send only `payload.session_id` from the estimate. Limit: 30 per minute.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"chain\": \"tron\",\n  \"mode\": \"sponsored_broadcast\",\n  \"senderAddress\": \"{{address}}\",\n  \"contractAddress\": \"TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t\",\n  \"functionSelector\": \"transfer(address,uint256)\",\n  \"parameter\": [\n    {\n      \"type\": \"address\",\n      \"value\": \"{{recipient}}\"\n    },\n    {\n      \"type\": \"uint256\",\n      \"value\": \"1000000\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Example answer",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/chain_relayers/portal/construct-tx",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "chain_relayers",
+                    "portal",
+                    "construct-tx"
+                  ]
+                },
+                "description": "Builds the TRON transactions your user signs, with a quote. They expire after about 5 minutes. Sign them exactly as returned. For a swap, send only `payload.session_id` from the estimate. Limit: 30 per minute.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"chain\": \"tron\",\n  \"mode\": \"sponsored_broadcast\",\n  \"senderAddress\": \"{{address}}\",\n  \"contractAddress\": \"TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t\",\n  \"functionSelector\": \"transfer(address,uint256)\",\n  \"parameter\": [\n    {\n      \"type\": \"address\",\n      \"value\": \"{{recipient}}\"\n    },\n    {\n      \"type\": \"uint256\",\n      \"value\": \"1000000\"\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "code": 200,
+              "status": "OK",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"ok\": true,\n  \"unsignedTxs\": [\n    {\n      \"id\": \"main\",\n      \"label\": \"Transaction\",\n      \"tx\": {\n        \"visible\": false,\n        \"txID\": \"c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00\",\n        \"raw_data\": {},\n        \"raw_data_hex\": \"0a0218762208d95a0946b1378c77\"\n      }\n    }\n  ],\n  \"estimate\": {\n    \"estimatedCostNative\": \"1.999500\",\n    \"estimatedCostUsd\": \"0.23994000\",\n    \"unit\": \"TRX\"\n  },\n  \"expiresAt\": \"2026-12-24T02:56:49.000Z\",\n  \"expectedNetworkId\": \"tron:mainnet\",\n  \"decoded\": {\n    \"sender\": \"TJRabPrwbZy45sbavfcjinPJC18kjpRTv8\",\n    \"recipient\": \"TRecipient...\",\n    \"amount\": \"1000000\",\n    \"contract\": \"TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t\",\n    \"function\": \"transfer(address,uint256)\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Execute: relay the signed transfer (spends TRX, moves USDT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const answer = pm.response.json()",
+                  "if (answer.operationId) pm.collectionVariables.set('operationId', answer.operationId)"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/chain_relayers/portal/execute",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "chain_relayers",
+                "portal",
+                "execute"
+              ]
+            },
+            "description": "WARNING: this runs on TRON mainnet and spends real TRX from your prepaid balance. There is no test network. It also moves the USDT.\n\nPostman makes a new `idempotencyKey` for every Send, so every Send is a new paid order. In your own code, save the key with the order and reuse it to retry.\n\nRuns on TRON mainnet and spends real TRX from your prepaid balance. Checks the request, holds the cost, then runs the relay in the background. Follow it with Get an operation or a webhook. Limit: 100 per minute, shared with batch items.\n\nCreate one UUID per relay for `idempotencyKey` and reuse it only to retry the same relay. A repeated key returns the first operation and creates nothing new.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"chain\": \"tron\",\n  \"mode\": \"sponsored_broadcast\",\n  \"idempotencyKey\": \"{{$guid}}\",\n  \"payload\": {\n    \"signed_tx\": {{signedTransaction}}\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Example answer",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/chain_relayers/portal/execute",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "chain_relayers",
+                    "portal",
+                    "execute"
+                  ]
+                },
+                "description": "WARNING: this runs on TRON mainnet and spends real TRX from your prepaid balance. There is no test network. It also moves the USDT.\n\nPostman makes a new `idempotencyKey` for every Send, so every Send is a new paid order. In your own code, save the key with the order and reuse it to retry.\n\nRuns on TRON mainnet and spends real TRX from your prepaid balance. Checks the request, holds the cost, then runs the relay in the background. Follow it with Get an operation or a webhook. Limit: 100 per minute, shared with batch items.\n\nCreate one UUID per relay for `idempotencyKey` and reuse it only to retry the same relay. A repeated key returns the first operation and creates nothing new.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"chain\": \"tron\",\n  \"mode\": \"sponsored_broadcast\",\n  \"idempotencyKey\": \"{{$guid}}\",\n  \"payload\": {\n    \"signed_tx\": {{signedTransaction}}\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "code": 202,
+              "status": "Accepted",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"ok\": true,\n  \"operationId\": \"00000000-0000-4000-8000-000000000003\",\n  \"status\": \"pending\",\n  \"estimate\": {\n    \"estimatedCostNative\": \"1.283500\",\n    \"estimatedCostUsd\": \"0.154020\",\n    \"unit\": \"TRX\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get the transfer",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/chain_relayers/portal/operations/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "chain_relayers",
+                "portal",
+                "operations",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{operationId}}"
+                }
+              ]
+            },
+            "description": "The transfer is on the blockchain when `status` is `completed`.\n\nOne operation with its status, cost and transaction hashes. `completed`, `failed`, `voided` and `expired` are final."
+          },
+          "response": [
+            {
+              "name": "Example answer",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/chain_relayers/portal/operations/:id",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "chain_relayers",
+                    "portal",
+                    "operations",
+                    ":id"
+                  ],
+                  "variable": [
+                    {
+                      "key": "id",
+                      "value": "{{operationId}}"
+                    }
+                  ]
+                },
+                "description": "The transfer is on the blockchain when `status` is `completed`.\n\nOne operation with its status, cost and transaction hashes. `completed`, `failed`, `voided` and `expired` are final."
+              },
+              "code": 200,
+              "status": "OK",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"ok\": true,\n  \"operation\": {\n    \"id\": \"00000000-0000-4000-8000-000000000003\",\n    \"chain\": \"tron\",\n    \"mode\": \"delegate_energy\",\n    \"status\": \"completed\",\n    \"environment\": \"live\",\n    \"estimatedFee\": \"1.283500000000000000\",\n    \"estimatedFeeUsd\": \"0.154020\",\n    \"actualFee\": \"1.283500000000000000\",\n    \"actualFeeUsd\": \"0.154020\",\n    \"feeUnit\": \"TRX\",\n    \"errorCode\": null,\n    \"errorMessage\": null,\n    \"retryable\": false,\n    \"txHash\": \"c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00\",\n    \"txHashSecondary\": null,\n    \"userAddress\": \"TJRabPrwbZy45sbavfcjinPJC18kjpRTv8\",\n    \"createdAt\": \"2026-12-24T02:51:26.752Z\",\n    \"updatedAt\": \"2026-12-24T02:51:30.120Z\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Balance",
+      "description": "Relays and rentals are paid from a prepaid TRX balance.",
+      "item": [
+        {
+          "name": "Get your balance",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/gas_tank/portal/balance",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "gas_tank",
+                "portal",
+                "balance"
+              ]
+            },
+            "description": "Your prepaid balance in TRX, as exact decimal strings."
+          },
+          "response": [
+            {
+              "name": "Example answer",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/gas_tank/portal/balance",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "gas_tank",
+                    "portal",
+                    "balance"
+                  ]
+                },
+                "description": "Your prepaid balance in TRX, as exact decimal strings."
+              },
+              "code": 200,
+              "status": "OK",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"ok\": true,\n  \"chain\": \"tron\",\n  \"environment\": \"live\",\n  \"currency\": \"TRX\",\n  \"available\": \"125.5\",\n  \"inflight\": \"2.95\",\n  \"total\": \"128.45\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get your deposit address",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/payment_gateways/portal/deposit?chain=tron",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payment_gateways",
+                "portal",
+                "deposit"
+              ],
+              "query": [
+                {
+                  "key": "chain",
+                  "value": "tron",
+                  "description": "Always `tron`."
+                }
+              ]
+            },
+            "description": "Your personal deposit address, created on the first call. Send TRX to it to top up. It does not change."
+          },
+          "response": [
+            {
+              "name": "Example answer",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/payment_gateways/portal/deposit?chain=tron",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "payment_gateways",
+                    "portal",
+                    "deposit"
+                  ],
+                  "query": [
+                    {
+                      "key": "chain",
+                      "value": "tron",
+                      "description": "Always `tron`."
+                    }
+                  ]
+                },
+                "description": "Your personal deposit address, created on the first call. Send TRX to it to top up. It does not change."
+              },
+              "code": 200,
+              "status": "OK",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"ok\": true,\n  \"payment\": {\n    \"depositAddress\": \"TDepositAddress...\",\n    \"chain\": \"tron\",\n    \"environment\": \"live\",\n    \"token\": \"TRX\",\n    \"amount\": \"1000000\",\n    \"status\": \"requires_action\",\n    \"checkpoint\": \"awaiting_transfer\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "List balance transactions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/gas_tank/portal/transactions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "gas_tank",
+                "portal",
+                "transactions"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number, starting at 1.",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20",
+                  "description": "Items per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "direction",
+                  "value": "usage",
+                  "description": "Leave out for all.",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "posted",
+                  "description": "`inflight` is a hold for a running relay, `committed` and `posted` are final, `void` is a released hold.",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "<string>",
+                  "description": "Match text in the reference, description or transaction hash, or an amount in TRX.",
+                  "disabled": true
+                },
+                {
+                  "key": "sortDir",
+                  "value": "desc",
+                  "description": "Sort by date.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Deposits, relay charges and refunded deposits, newest first. Amounts are in sun."
+          },
+          "response": [
+            {
+              "name": "Example answer",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/gas_tank/portal/transactions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "gas_tank",
+                    "portal",
+                    "transactions"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "Page number, starting at 1.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "20",
+                      "description": "Items per page.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "direction",
+                      "value": "usage",
+                      "description": "Leave out for all.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "status",
+                      "value": "posted",
+                      "description": "`inflight` is a hold for a running relay, `committed` and `posted` are final, `void` is a released hold.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "search",
+                      "value": "<string>",
+                      "description": "Match text in the reference, description or transaction hash, or an amount in TRX.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sortDir",
+                      "value": "desc",
+                      "description": "Sort by date.",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Deposits, relay charges and refunded deposits, newest first. Amounts are in sun."
+              },
+              "code": 200,
+              "status": "OK",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"ok\": true,\n  \"items\": [\n    {\n      \"id\": \"00000000-0000-4000-8000-000000000007\",\n      \"direction\": \"deposit\",\n      \"amount\": \"50000000\",\n      \"currency\": \"TRX\",\n      \"precision\": 6,\n      \"status\": \"posted\",\n      \"reference\": \"deposit:00000000-0000-4000-8000-000000000008\",\n      \"description\": null,\n      \"chain\": \"tron\",\n      \"environment\": \"live\",\n      \"txHash\": null,\n      \"explorerUrl\": null,\n      \"createdAt\": \"2026-12-24T02:51:20.887Z\"\n    }\n  ],\n  \"incoming\": [],\n  \"total\": 1,\n  \"page\": 1,\n  \"pageSize\": 20,\n  \"totalPages\": 1\n}"
+            }
+          ]
+        },
+        {
+          "name": "List everything you ordered",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/chain_relayers/portal/operations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "chain_relayers",
+                "portal",
+                "operations"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number, starting at 1.",
+                  "disabled": true
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20",
+                  "description": "Items per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "failed,failed",
+                  "description": "One or more statuses, separated by commas.",
+                  "disabled": true
+                },
+                {
+                  "key": "mode",
+                  "value": "<string>",
+                  "description": "Filter by mode, for example `delegate_energy`.",
+                  "disabled": true
+                },
+                {
+                  "key": "dateFrom",
+                  "value": "<string>",
+                  "description": "From date, `YYYY-MM-DD` or an ISO timestamp.",
+                  "disabled": true
+                },
+                {
+                  "key": "dateTo",
+                  "value": "<string>",
+                  "description": "To date, `YYYY-MM-DD` or an ISO timestamp. The whole day is included.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Your operations, newest first. Fetch one operation for its error and USD amounts."
+          },
+          "response": [
+            {
+              "name": "Example answer",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/chain_relayers/portal/operations",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "chain_relayers",
+                    "portal",
+                    "operations"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "Page number, starting at 1.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "20",
+                      "description": "Items per page.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "status",
+                      "value": "failed,failed",
+                      "description": "One or more statuses, separated by commas.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "mode",
+                      "value": "<string>",
+                      "description": "Filter by mode, for example `delegate_energy`.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "dateFrom",
+                      "value": "<string>",
+                      "description": "From date, `YYYY-MM-DD` or an ISO timestamp.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "dateTo",
+                      "value": "<string>",
+                      "description": "To date, `YYYY-MM-DD` or an ISO timestamp. The whole day is included.",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Your operations, newest first. Fetch one operation for its error and USD amounts."
+              },
+              "code": 200,
+              "status": "OK",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"ok\": true,\n  \"operations\": [\n    {\n      \"id\": \"00000000-0000-4000-8000-000000000003\",\n      \"chain\": \"tron\",\n      \"mode\": \"delegate_energy\",\n      \"status\": \"completed\",\n      \"environment\": \"live\",\n      \"estimatedFee\": \"1.283500000000000000\",\n      \"actualFee\": \"1.283500000000000000\",\n      \"feeUnit\": \"TRX\",\n      \"txHash\": \"c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00\",\n      \"userAddress\": \"TJRabPrwbZy45sbavfcjinPJC18kjpRTv8\",\n      \"createdAt\": \"2026-12-24T02:51:26.752Z\",\n      \"updatedAt\": \"2026-12-24T02:51:30.120Z\"\n    }\n  ],\n  \"total\": 1,\n  \"page\": 1,\n  \"pageSize\": 20,\n  \"totalPages\": 1\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

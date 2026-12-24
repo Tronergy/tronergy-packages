@@ -1,0 +1,29 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/chain_relayers/portal/batch/00000000-0000-4000-8000-000000000015",
+    "body": null
+  },
+  "status": 200,
+  "body": {
+    "ok": true,
+    "batch": {
+      "id": "00000000-0000-4000-8000-000000000015",
+      "status": "accepted",
+      "chain": "tron",
+      "mode": "delegate_energy",
+      "environment": "live",
+      "itemCount": 2,
+      "aggregateEstimate": null,
+      "rollup": {
+        "itemsDispatched": 0,
+        "itemsCompleted": 0,
+        "itemsFailed": 0
+      },
+      "createdAt": "2026-12-24T02:51:28.741Z",
+      "updatedAt": "2026-12-24T02:51:28.741Z"
+    },
+    "items": [],
+    "failures": []
+  }
+}

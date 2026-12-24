@@ -1,0 +1,12 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/chain_relayers/portal/operations/00000000-0000-4000-8000-000000000011/cancel",
+    "body": null
+  },
+  "status": 200,
+  "body": {
+    "ok": true,
+    "status": "voided"
+  }
+}

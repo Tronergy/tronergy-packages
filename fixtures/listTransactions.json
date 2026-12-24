@@ -1,0 +1,34 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/gas_tank/portal/transactions",
+    "body": null
+  },
+  "status": 200,
+  "body": {
+    "ok": true,
+    "items": [
+      {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "amount": "50000000",
+        "currency": "TRX",
+        "status": "posted",
+        "reference": "deposit:00000000-0000-4000-8000-000000000008",
+        "parentTransactionId": null,
+        "description": "Manual credit: local",
+        "direction": "deposit",
+        "chain": "tron",
+        "environment": "live",
+        "precision": 6,
+        "explorerUrl": null,
+        "txHash": null,
+        "createdAt": "2026-12-24T02:51:20.887Z"
+      }
+    ],
+    "incoming": [],
+    "total": 1,
+    "page": 1,
+    "pageSize": 20,
+    "totalPages": 1
+  }
+}

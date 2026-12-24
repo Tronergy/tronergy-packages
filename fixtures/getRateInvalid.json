@@ -1,0 +1,12 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/relayer_tron/public/rate?energy=5",
+    "body": null
+  },
+  "status": 422,
+  "body": {
+    "ok": false,
+    "error": "Invalid query parameters"
+  }
+}

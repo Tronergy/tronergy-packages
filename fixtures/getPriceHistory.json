@@ -1,0 +1,44 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/relayer_tron/public/price-history?hours=3",
+    "body": null
+  },
+  "status": 200,
+  "body": {
+    "ok": true,
+    "currency": "TRX",
+    "energy": 65000,
+    "interval": "hour",
+    "window": {
+      "from": "2026-12-24T00:00:00.000Z",
+      "to": "2026-12-24T03:00:00.000Z"
+    },
+    "latest": {
+      "time": "2026-12-24T02:00:00.000Z",
+      "priceTrx": 1.2835,
+      "sunPerEnergy": 19.7462,
+      "basis": "quote"
+    },
+    "points": [
+      {
+        "time": "2026-12-24T00:00:00.000Z",
+        "priceTrx": 1.421477,
+        "sunPerEnergy": 21.8689,
+        "basis": "quote"
+      },
+      {
+        "time": "2026-12-24T01:00:00.000Z",
+        "priceTrx": 1.4135,
+        "sunPerEnergy": 21.7462,
+        "basis": "quote"
+      },
+      {
+        "time": "2026-12-24T02:00:00.000Z",
+        "priceTrx": 1.2835,
+        "sunPerEnergy": 19.7462,
+        "basis": "quote"
+      }
+    ]
+  }
+}

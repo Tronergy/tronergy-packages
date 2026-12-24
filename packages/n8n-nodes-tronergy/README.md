@@ -1,0 +1,62 @@
+# n8n-nodes-tronergy
+
+Rent TRON energy from an n8n workflow, so USDT (TRC-20) payouts burn less TRX.
+
+This node never asks for a private key. It rents energy to an address you choose, and you send the USDT with your own wallet or payout system.
+
+**Renting runs on TRON mainnet and spends TRX from your prepaid Tronergy balance.** There is no test network.
+
+## Install
+
+The node is not in n8n's list of community nodes yet, so you can not install it from **Settings > Community nodes**. It works only in an n8n that you host yourself, not in n8n Cloud.
+
+Open a shell where n8n runs, for example with `docker exec -it n8n sh`, and run:
+
+```sh
+mkdir -p ~/.n8n/nodes
+cd ~/.n8n/nodes
+npm install --omit=peer --ignore-scripts https://github.com/Tronergy/tronergy-packages/releases/download/n8n-v1.0.0/tronergy-n8n-nodes-tronergy-1.0.0.tgz
+```
+
+Then restart n8n and search for **Tronergy** in the node panel. In Docker, keep `/home/node/.n8n` on a volume, or the node is gone when the container is replaced.
+
+The package is not on npm yet. If you find `@tronergy/n8n-nodes-tronergy` there, it is not ours, so do not install it by that name.
+
+## Operations
+
+| Operation | What it does | Needs an API key |
+| --- | --- | --- |
+| Get Energy Price | Live price of an amount of energy | No |
+| Estimate Rental | Price of a rental, without paying | Yes |
+| Rent Energy | Rents energy for an address for 1 hour. Spends TRX | Yes |
+| Get Operation | Status of a rental. The energy is there when it is `completed` | Yes |
+| Get Balance | Your prepaid balance in TRX | Yes |
+
+## Credentials
+
+Create an API key at https://dash.tronergy.io and enter it in a **Tronergy API** credential. n8n tests the key by reading your balance.
+
+## Rent energy before a payout
+
+1. **Rent Energy** for the wallet that sends the USDT. 65,000 energy covers one transfer to an address that already holds USDT, 131,000 one to an address that does not.
+2. **Wait** a few seconds, then **Get Operation** with the `operationId`. Repeat until `status` is `completed`.
+3. Send the USDT with your own wallet or payout system within the hour.
+
+Decide what happens if the status is `failed`: stop the payout, or continue and burn TRX. Rented energy does not cover bandwidth, so keep a little TRX or free bandwidth on the sending address.
+
+**Idempotency Key:** the same key always returns the first rental instead of paying again. If you leave the field empty, the node creates one per execution and item, so n8n's **Retry On Fail** does not pay twice. Running the whole workflow again, or using n8n's **Retry** on a past execution, starts a new execution and so pays for a new rental. To prevent that too, store a UUID with each payout and pass it here.
+
+## Use as an AI agent tool
+
+An agent that has **Rent Energy** as a tool can spend TRX from your balance without asking anyone. Require a person's approval for that tool with n8n's [human review for tools](https://docs.n8n.io/build/integrate-ai/ai-examples/human-in-the-loop-for-tools), or give the agent only the operations that do not spend: Get Energy Price, Estimate Rental, Get Operation and Get Balance.
+
+## Compatibility
+
+Tested with n8n 3.7.5.
+
+## Links
+
+- [Tronergy documentation](https://docs.tronergy.io)
+- [n8n community nodes](https://docs.n8n.io/integrations/community-nodes/)
+
+This is the official node, maintained by Tronergy. MIT licence.

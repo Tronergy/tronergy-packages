@@ -1,0 +1,38 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/chain_relayers/portal/providers",
+    "body": null
+  },
+  "status": 200,
+  "body": {
+    "ok": true,
+    "providers": [
+      {
+        "providerKey": "tron",
+        "modes": [
+          {
+            "chain": "tron",
+            "mode": "delegate_energy"
+          },
+          {
+            "chain": "tron",
+            "mode": "sponsored_broadcast"
+          },
+          {
+            "chain": "tron",
+            "mode": "token_pay"
+          },
+          {
+            "chain": "tron",
+            "mode": "trx_fee_token_pay"
+          },
+          {
+            "chain": "tron",
+            "mode": "sunswap_swap"
+          }
+        ]
+      }
+    ]
+  }
+}

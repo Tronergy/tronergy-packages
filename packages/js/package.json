@@ -1,0 +1,53 @@
+{
+  "name": "tronergy",
+  "version": "1.0.0",
+  "description": "Official Tronergy SDK: rent TRON energy and send USDT (TRC-20) from wallets that hold no TRX.",
+  "license": "MIT",
+  "author": "Tronergy (https://tronergy.io)",
+  "homepage": "https://docs.tronergy.io",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Tronergy/tronergy-packages.git",
+    "directory": "packages/js"
+  },
+  "keywords": [
+    "tron",
+    "trc20",
+    "usdt",
+    "tron-energy",
+    "energy",
+    "gasless",
+    "sdk",
+    "trx"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "examples",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.3"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "prepublishOnly": "npm run typecheck && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "tronweb": "6.5.3",
+    "typescript": "5.9.3"
+  }
+}

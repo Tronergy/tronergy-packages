@@ -1,0 +1,39 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/chain_relayers/portal/execute",
+    "body": {
+      "chain": "tron",
+      "mode": "delegate_energy",
+      "idempotencyKey": "00000000-0000-4000-8000-000000000013",
+      "payload": {
+        "target_address": "TJRabPrwbZy45sbavfcjinPJC18kjpRTv8",
+        "energy_amount": 100
+      }
+    }
+  },
+  "status": 422,
+  "body": {
+    "ok": false,
+    "error": "ENERGY_AMOUNT_BELOW_MINIMUM",
+    "message": "Requested energy amount is below the minimum. Retry with the suggested amount.",
+    "details": {
+      "code": "ENERGY_AMOUNT_BELOW_MINIMUM",
+      "requestedEnergyAmount": 100,
+      "effectiveEnergyAmount": 32000,
+      "suggestedEnergyAmount": 32000,
+      "minEnergyAmount": 32000
+    },
+    "estimate": {
+      "estimatedCostNative": "1.283500",
+      "estimatedCostUsd": "0.15402000",
+      "unit": "TRX",
+      "breakdown": {
+        "energyAmount": 32000,
+        "requestedEnergyAmount": 100,
+        "effectiveEnergyAmount": 32000,
+        "minEnergyAmount": 32000
+      }
+    }
+  }
+}

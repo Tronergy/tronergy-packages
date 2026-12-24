@@ -1,0 +1,36 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/webhooks/portal/endpoints/00000000-0000-4000-8000-000000000012/test",
+    "body": null
+  },
+  "status": 200,
+  "body": {
+    "ok": true,
+    "delivery": {
+      "id": "00000000-0000-4000-8000-000000000018",
+      "endpointId": "00000000-0000-4000-8000-000000000012",
+      "eventId": "00000000-0000-4000-8000-000000000019",
+      "eventType": "webhook.test",
+      "status": "dead",
+      "attempts": 1,
+      "nextAttemptAt": null,
+      "lastAttemptAt": "2026-12-24T02:51:32.982Z",
+      "lastResponseCode": 405,
+      "lastLatencyMs": 41,
+      "lastError": "Endpoint returned HTTP 405",
+      "lastResponseBody": "<!doctype html>",
+      "deliveredAt": null,
+      "payload": {
+        "id": "00000000-0000-4000-8000-000000000019",
+        "data": {
+          "message": "This is a test event from Tronergy.",
+          "endpointId": "00000000-0000-4000-8000-000000000012"
+        },
+        "type": "webhook.test",
+        "createdAt": "2026-12-24T02:51:32.980Z"
+      },
+      "createdAt": "2026-12-24T02:51:32.980Z"
+    }
+  }
+}

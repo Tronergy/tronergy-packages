@@ -1,0 +1,25 @@
+{
+    "name": "tronergy/tronergy-php",
+    "description": "Official Tronergy SDK: rent TRON energy and send USDT (TRC-20) from wallets that hold no TRX.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["tron", "trc20", "usdt", "tron-energy", "energy", "gasless", "sdk", "trx"],
+    "homepage": "https://docs.tronergy.io",
+    "support": { "docs": "https://docs.tronergy.io" },
+    "authors": [{ "name": "Tronergy", "homepage": "https://tronergy.io" }],
+    "require": {
+        "php": "^8.1",
+        "ext-curl": "*",
+        "ext-json": "*",
+        "ext-mbstring": "*",
+        "guzzlehttp/guzzle": "^7.4.5",
+        "guzzlehttp/psr7": "^2.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Tronergy\\Generated\\": "lib/Generated/",
+            "Tronergy\\": "src/"
+        }
+    },
+    "config": { "sort-packages": true }
+}

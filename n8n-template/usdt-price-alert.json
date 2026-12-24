@@ -1,0 +1,134 @@
+{
+  "name": "Send a Telegram alert when a USDT TRC-20 transfer gets cheaper",
+  "nodes": [
+    {
+      "id": "b0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0001",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-640, -220],
+      "parameters": {
+        "width": 460,
+        "height": 620,
+        "content": "## Send a Telegram alert when a USDT TRC-20 transfer gets cheaper\n\n**Who it is for:** anyone who sends USDT on TRON with Tronergy and can wait for a lower price.\n\n### How it works\n1. Every hour it reads Tronergy's price for sending USDT. This is public and needs no API key.\n2. It compares the price with your limit.\n3. It sends one Telegram message when the price drops to your limit or below. The next message comes only after the price went above the limit and dropped again.\n4. If the price can not be read, the run ends with an error, so you see it in the list of executions. If the message can not be sent, the next run tries again.\n\n### Set up\n1. Open **Send Telegram alert**, add your Telegram bot and enter your chat ID.\n2. Open **Set your limit** and enter your price in TRX. To see today's price, run **Get the live price** once.\n3. Publish the workflow.\n\n### Good to know\n- The price is for one gasless transfer to an address that already holds USDT.\n- This workflow never sends USDT and never asks for a wallet key.\n- Made by Tronergy. Tested with n8n 3.7.5."
+      }
+    },
+    {
+      "id": "b0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0002",
+      "name": "Every hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-100, 0],
+      "parameters": { "rule": { "interval": [{ "field": "hours" }] } }
+    },
+    {
+      "id": "b0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0003",
+      "name": "Set your limit",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [120, 0],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "b0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0013", "name": "maxTrx", "type": "number", "value": 1.9 }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0004",
+      "name": "Get the live price",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [340, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "url": "https://apiv2.tronergy.io/api/relayer_tron/public/price-feed",
+        "options": { "timeout": 15000 }
+      }
+    },
+    {
+      "id": "b0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0005",
+      "name": "Compare with the last run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [580, -100],
+      "parameters": {
+        "jsCode": "const feed = $input.first().json;\nconst priceTrx = Number(feed.usdtTransfer?.existingRecipient?.totalTrx ?? NaN);\nif (!Number.isFinite(priceTrx)) {\n  throw new Error('The answer has no price. Is the address of the price feed still right?');\n}\n\n// n8n keeps this between runs once the workflow is published. Test runs always start empty.\nconst memory = $getWorkflowStaticData('global');\nconst isBelow = priceTrx <= $('Set your limit').first().json.maxTrx;\nconst droppedBelow = isBelow && memory.wasBelow !== true;\n// A drop is remembered only after the message was sent, so a failed message is tried again in the next run.\nif (!droppedBelow) memory.wasBelow = isBelow;\n\nreturn [{ json: { priceTrx, quotedAt: feed.quotedAt, droppedBelow } }];"
+      }
+    },
+    {
+      "id": "b0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0006",
+      "name": "Dropped below the limit?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [800, -100],
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "b0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0016",
+              "leftValue": "={{ $json.droppedBelow }}",
+              "rightValue": "",
+              "operator": { "type": "boolean", "operation": "true", "singleValue": true }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0007",
+      "name": "Send Telegram alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1040, -120],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "chatId": "YOUR_CHAT_ID",
+        "text": "=Tronergy's price for sending USDT dropped to {{ $json.priceTrx }} TRX. Your limit is {{ $('Set your limit').first().json.maxTrx }} TRX. Price read at {{ $json.quotedAt }}.",
+        "additionalFields": { "appendAttribution": false }
+      }
+    },
+    {
+      "id": "b0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0009",
+      "name": "Remember the alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1260, -120],
+      "parameters": {
+        "jsCode": "$getWorkflowStaticData('global').wasBelow = true;\nreturn $input.all();"
+      }
+    },
+    {
+      "id": "b0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0008",
+      "name": "Price could not be read",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [580, 140],
+      "parameters": { "errorMessage": "The price could not be read after 3 tries. The next run tries again." }
+    }
+  ],
+  "connections": {
+    "Every hour": { "main": [[{ "node": "Set your limit", "type": "main", "index": 0 }]] },
+    "Set your limit": { "main": [[{ "node": "Get the live price", "type": "main", "index": 0 }]] },
+    "Get the live price": {
+      "main": [
+        [{ "node": "Compare with the last run", "type": "main", "index": 0 }],
+        [{ "node": "Price could not be read", "type": "main", "index": 0 }]
+      ]
+    },
+    "Compare with the last run": { "main": [[{ "node": "Dropped below the limit?", "type": "main", "index": 0 }]] },
+    "Dropped below the limit?": { "main": [[{ "node": "Send Telegram alert", "type": "main", "index": 0 }], []] },
+    "Send Telegram alert": { "main": [[{ "node": "Remember the alert", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}

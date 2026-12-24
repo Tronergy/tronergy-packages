@@ -1,0 +1,22 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/chain_relayers/portal/execute",
+    "body": {
+      "chain": "tron",
+      "mode": "delegate_energy",
+      "idempotencyKey": "00000000-0000-4000-8000-000000000014",
+      "payload": {
+        "target_address": "TJRabPrwbZy45sbavfcjinPJC18kjpRTv8",
+        "energy_amount": 65000,
+        "duration_seconds": 3600
+      }
+    }
+  },
+  "status": 422,
+  "body": {
+    "ok": false,
+    "error": "INSUFFICIENT_BALANCE",
+    "message": "Insufficient gas tank balance to sponsor this transaction. Please top up your balance and retry."
+  }
+}

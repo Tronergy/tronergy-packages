@@ -1,0 +1,28 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/gas_tank/portal/stats",
+    "body": null
+  },
+  "status": 200,
+  "body": {
+    "ok": true,
+    "totalDeposited": "50000000",
+    "totalAvailable": "50000000",
+    "totalInflight": "0",
+    "totalConsumedThisMonth": "0",
+    "activeAccounts": 1,
+    "activeReservations": "0",
+    "pendingDeposits": 0,
+    "byChain": [
+      {
+        "chain": "tron",
+        "available": "50000000",
+        "inflight": "0",
+        "deposited": "50000000",
+        "currency": "TRX",
+        "currencyPrecision": 6
+      }
+    ]
+  }
+}

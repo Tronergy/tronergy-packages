@@ -1,0 +1,36 @@
+{
+  "name": "@tronergy/n8n-nodes-tronergy",
+  "version": "1.0.0",
+  "description": "Rent TRON energy from an n8n workflow, so USDT (TRC-20) payouts burn less TRX.",
+  "license": "MIT",
+  "author": { "name": "Tronergy", "email": "tronergy.io@gmail.com", "url": "https://tronergy.io" },
+  "homepage": "https://docs.tronergy.io",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Tronergy/tronergy-packages.git",
+    "directory": "packages/n8n-nodes-tronergy"
+  },
+  "keywords": ["n8n-community-node-package", "tron", "trc20", "usdt", "tron-energy", "energy"],
+  "scripts": {
+    "build": "n8n-node build",
+    "lint": "n8n-node lint",
+    "release": "n8n-node release",
+    "prepublishOnly": "n8n-node prerelease"
+  },
+  "publishConfig": { "access": "public" },
+  "files": ["dist", "!dist/tsconfig.tsbuildinfo"],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": true,
+    "credentials": ["dist/credentials/TronergyApi.credentials.js"],
+    "nodes": ["dist/nodes/Tronergy/Tronergy.node.js"]
+  },
+  "devDependencies": {
+    "@n8n/node-cli": "1.7.4",
+    "eslint": "9.32.0",
+    "prettier": "3.6.2",
+    "release-it": "21.1.0",
+    "typescript": "5.9.2"
+  },
+  "peerDependencies": { "n8n-workflow": "*" }
+}

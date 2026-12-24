@@ -1,0 +1,12 @@
+node_modules/
+dist/
+__pycache__/
+*.egg-info/
+vendor/
+.venv/
+*.tgz
+build/
+.DS_Store
+composer.lock
+.phpunit.result.cache
+openapi/.openapi.no-stream.json

@@ -1,0 +1,51 @@
+#!/bin/sh
+# Everything that must pass before a release. Needs Node 22.13+, Docker and uv. No API key, nothing is paid.
+# Talks to the live public price endpoints and to a TRON node, but never broadcasts.
+set -eu
+cd "$(dirname "$0")/.."
+export MOCK_API=http://127.0.0.1:4010/api
+
+PORT=4010 node tests/mock-api.mjs & MOCK=$!
+PORT=4011 node tests/no-broadcast-node.mjs & NODE=$!
+trap 'kill $MOCK $NODE 2>/dev/null' EXIT
+
+echo '== API file'
+npx redocly lint openapi/openapi.yaml
+node scripts/contract.mjs --live
+node --no-warnings --test tests/contract.test.mjs tests/postman.test.mjs tests/release.test.mjs
+
+echo '== TypeScript'
+npm --prefix packages/js run -s typecheck
+npm --prefix packages/js run -s build
+node --test tests/js.test.mjs
+
+echo '== Python'
+for python in 3.9 3.14; do
+  uv run -q --isolated --no-project --refresh-package tronergy -p "$python" --with ./packages/python --with pytest==8.4.2 \
+    pytest -q -p no:cacheprovider tests/test_python.py
+done
+uv run -q --isolated --no-project -p 3.12 --with ./packages/python --with mypy==1.19.0 --with types-python-dateutil \
+  mypy --strict --follow-imports=silent packages/python/src/tronergy/client.py
+uvx -q ruff@0.14.10 check packages/python tests/test_python.py
+
+echo '== PHP'
+docker build -q -t tronergy-php-test tests/php > /dev/null
+docker run --rm -v "$PWD:/work" -w /work/tests/php -e MOCK_API=http://host.docker.internal:4010/api \
+  --add-host=host.docker.internal:host-gateway tronergy-php-test sh -euc '
+    rm -rf vendor/tronergy && composer install -q --no-interaction
+    vendor/bin/phpunit --colors=never TronergyTest.php
+    vendor/bin/phpstan analyse --no-progress --memory-limit=1G --error-format=raw
+    COMPOSER_ROOT_VERSION=1.0.0 composer validate --strict -d ../../packages/php'
+
+echo '== Payout recipes'
+node --test tests/payout.test.mjs
+
+echo '== n8n'
+[ -d packages/n8n-nodes-tronergy/node_modules ] || npm --prefix packages/n8n-nodes-tronergy ci --ignore-scripts
+npm --prefix packages/n8n-nodes-tronergy run lint
+node --no-warnings --test tests/n8n.test.mjs
+
+echo '== Install commands of the READMEs'
+node --test tests/install.test.mjs
+
+echo 'All checks passed.'

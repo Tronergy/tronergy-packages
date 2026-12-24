@@ -1,0 +1,10 @@
+{
+	"node": "@tronergy/n8n-nodes-tronergy.tronergy",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Finance & Accounting"],
+	"resources": {
+		"credentialDocumentation": [{ "url": "https://docs.tronergy.io/docs/quickstart" }],
+		"primaryDocumentation": [{ "url": "https://docs.tronergy.io" }]
+	}
+}

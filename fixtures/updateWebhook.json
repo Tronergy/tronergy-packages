@@ -1,0 +1,27 @@
+{
+  "request": {
+    "method": "PATCH",
+    "path": "/webhooks/portal/endpoints/00000000-0000-4000-8000-000000000012",
+    "body": {
+      "description": "Orders"
+    }
+  },
+  "status": 200,
+  "body": {
+    "ok": true,
+    "endpoint": {
+      "id": "00000000-0000-4000-8000-000000000012",
+      "url": "https://example.com/tronergy/webhooks",
+      "description": "Orders",
+      "events": [
+        "operation.completed",
+        "operation.failed"
+      ],
+      "isActive": true,
+      "secretPrefix": "whsec_record",
+      "previousSecretExpiresAt": null,
+      "createdAt": "2026-12-24T02:51:32.478Z",
+      "updatedAt": "2026-12-24T02:51:32.816Z"
+    }
+  }
+}

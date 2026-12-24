@@ -1,0 +1,11 @@
+{
+  "request": {
+    "method": "DELETE",
+    "path": "/webhooks/portal/endpoints/00000000-0000-4000-8000-000000000012",
+    "body": null
+  },
+  "status": 200,
+  "body": {
+    "ok": true
+  }
+}

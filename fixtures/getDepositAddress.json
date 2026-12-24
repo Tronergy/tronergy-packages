@@ -1,0 +1,29 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/payment_gateways/portal/deposit?chain=tron",
+    "body": null
+  },
+  "status": 200,
+  "body": {
+    "ok": true,
+    "payment": {
+      "paymentId": null,
+      "depositAddress": "TDepositAddress...",
+      "status": "requires_action",
+      "observedStatus": null,
+      "checkpoint": "awaiting_transfer",
+      "chain": "tron",
+      "environment": "live",
+      "network": null,
+      "token": "TRX",
+      "amount": "1000000",
+      "observedAmount": null,
+      "txHash": null,
+      "confirmations": null,
+      "confirmationsRequired": null,
+      "fromAddress": null,
+      "observedAt": null
+    }
+  }
+}

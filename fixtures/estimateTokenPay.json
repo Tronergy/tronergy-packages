@@ -1,0 +1,57 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/chain_relayers/portal/estimate",
+    "body": {
+      "chain": "tron",
+      "mode": "token_pay",
+      "payload": {
+        "fee_contract_address": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+        "fee_function_selector": "transfer(address,uint256)",
+        "fee_parameter": [
+          {
+            "type": "address",
+            "value": "TJRabPrwbZy45sbavfcjinPJC18kjpRTv8"
+          },
+          {
+            "type": "uint256",
+            "value": "1000000"
+          }
+        ],
+        "fee_user_address": "TJRabPrwbZy45sbavfcjinPJC18kjpRTv8",
+        "user_contract_address": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+        "user_function_selector": "transfer(address,uint256)",
+        "user_parameter": [
+          {
+            "type": "address",
+            "value": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+          },
+          {
+            "type": "uint256",
+            "value": "1000000"
+          }
+        ],
+        "user_user_address": "TJRabPrwbZy45sbavfcjinPJC18kjpRTv8"
+      }
+    }
+  },
+  "status": 200,
+  "body": {
+    "ok": true,
+    "chain": "tron",
+    "mode": "token_pay",
+    "estimatedCostNative": "3.384500",
+    "estimatedCostUsd": "0.40614000",
+    "unit": "TRX",
+    "breakdown": {
+      "energyAmount": 65000,
+      "requestedEnergyAmount": 65000,
+      "effectiveEnergyAmount": 65000,
+      "minEnergyAmount": 32000,
+      "bandwidthAmount": 834,
+      "bandwidthActivationFeeSun": "1000000",
+      "recipientActivated": false,
+      "recipientHasTokenBalance": false
+    }
+  }
+}

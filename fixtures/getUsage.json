@@ -1,0 +1,18 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/gas_tank/portal/usage?period=week",
+    "body": null
+  },
+  "status": 200,
+  "body": {
+    "ok": true,
+    "totalConsumed": "0",
+    "totalRelays": 0,
+    "avgCostPerRelay": "0",
+    "byChain": [],
+    "periodStart": "2026-12-17T00:00:00.000Z",
+    "periodEnd": "2026-12-24T02:51:21.749Z",
+    "networkBurnRateSun": 420
+  }
+}

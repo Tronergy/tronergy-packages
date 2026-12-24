@@ -1,0 +1,32 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/chain_relayers/portal/batch",
+    "body": {
+      "chain": "tron",
+      "mode": "delegate_energy",
+      "batchIdempotencyKey": "00000000-0000-4000-8000-000000000022",
+      "items": [
+        {
+          "payload": {
+            "target_address": "TJRabPrwbZy45sbavfcjinPJC18kjpRTv8",
+            "energy_amount": 65000
+          }
+        },
+        {
+          "payload": {
+            "target_address": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+            "energy_amount": 65000
+          }
+        }
+      ]
+    }
+  },
+  "status": 202,
+  "body": {
+    "ok": true,
+    "batchId": "00000000-0000-4000-8000-000000000015",
+    "status": "accepted",
+    "itemCount": 2
+  }
+}

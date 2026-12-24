@@ -1,0 +1,56 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/relayer_tron/public/price-feed",
+    "body": null
+  },
+  "status": 200,
+  "body": {
+    "ok": true,
+    "version": 1,
+    "currency": "TRX",
+    "unit": "per_transaction",
+    "quotedAt": "2026-12-24T02:55:52.874Z",
+    "sunPerEnergy": 19.7462,
+    "energy": [
+      {
+        "energy": 65000,
+        "billedEnergy": 65000,
+        "priceSun": "1283500",
+        "priceTrx": "1.283500",
+        "unit": "per_transaction"
+      },
+      {
+        "energy": 131000,
+        "billedEnergy": 131000,
+        "priceSun": "2596900",
+        "priceTrx": "2.596900",
+        "unit": "per_transaction"
+      }
+    ],
+    "usdtTransfer": {
+      "senderTrxRequired": "0",
+      "existingRecipient": {
+        "recipient": "holds_usdt",
+        "energy": 65000,
+        "energyTrx": "1.283500",
+        "bandwidthTrx": "0.449000",
+        "networkFeeTrx": "0.267000",
+        "totalTrx": "1.999500",
+        "totalSun": "1999500",
+        "unit": "per_transaction"
+      },
+      "newRecipient": {
+        "recipient": "new_usdt_holder",
+        "energy": 131000,
+        "energyTrx": "2.596900",
+        "bandwidthTrx": "0.449000",
+        "networkFeeTrx": "0.267000",
+        "totalTrx": "3.312900",
+        "totalSun": "3312900",
+        "unit": "per_transaction"
+      },
+      "inactiveSenderActivationTrx": "1.000000"
+    }
+  }
+}

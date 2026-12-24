@@ -1,0 +1,77 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/chain_relayers/portal/operations",
+    "body": null
+  },
+  "status": 200,
+  "body": {
+    "ok": true,
+    "operations": [
+      {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "chain": "tron",
+        "mode": "delegate_energy",
+        "status": "voided",
+        "environment": "live",
+        "estimatedFee": "1.283500000000000000",
+        "actualFee": null,
+        "feeUnit": "TRX",
+        "txHash": null,
+        "userAddress": "TJRabPrwbZy45sbavfcjinPJC18kjpRTv8",
+        "chainDetails": {
+          "energyRequested": 65000
+        },
+        "progress": {
+          "phase": "voided"
+        },
+        "createdAt": "2026-12-24T02:51:26.757Z",
+        "updatedAt": "2026-12-24T02:51:27.512Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000016",
+        "chain": "tron",
+        "mode": "delegate_energy",
+        "status": "failed",
+        "environment": "live",
+        "estimatedFee": "1.283500000000000000",
+        "actualFee": null,
+        "feeUnit": "TRX",
+        "txHash": null,
+        "userAddress": "TJRabPrwbZy45sbavfcjinPJC18kjpRTv8",
+        "chainDetails": {
+          "energyRequested": 65000
+        },
+        "progress": {
+          "phase": "failed"
+        },
+        "createdAt": "2026-12-24T02:51:26.756Z",
+        "updatedAt": "2026-12-24T02:51:26.756Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000010",
+        "chain": "tron",
+        "mode": "delegate_energy",
+        "status": "completed",
+        "environment": "live",
+        "estimatedFee": "1.283500000000000000",
+        "actualFee": "1.283500000000000000",
+        "feeUnit": "TRX",
+        "txHash": "c0ffc0ffc0ffc0ffc0ffc0ffc0ffc0ffc0ffc0ffc0ffc0ffc0ffc0ffc0ffc0ff",
+        "userAddress": "TJRabPrwbZy45sbavfcjinPJC18kjpRTv8",
+        "chainDetails": {
+          "energyRequested": 65000
+        },
+        "progress": {
+          "phase": "completed"
+        },
+        "createdAt": "2026-12-24T02:51:26.752Z",
+        "updatedAt": "2026-12-24T02:51:26.752Z"
+      }
+    ],
+    "total": 3,
+    "page": 1,
+    "pageSize": 20,
+    "totalPages": 1
+  }
+}
