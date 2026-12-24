@@ -19,7 +19,10 @@ const READ = { repeatable: true }
 export type ListOperationsParams = NonNullable<ListOperationsData['query']>
 export type OperationStatus = NonNullable<ListOperationsParams['status']>[number]
 
-/** An operation with one of these statuses does not change any more. */
+/**
+ * The work on an operation has ended with one of these. In rare cases `completed` becomes `voided` later, when the
+ * blockchain drops the transaction. You get an `operation.failed` webhook with the status `voided` then.
+ */
 export const FINAL_STATUSES: readonly string[] = [
   'completed',
   'failed',

@@ -23,14 +23,17 @@ export class Prices {
    * The full price of one USDT transfer from a wallet without TRX.
    * With `soft`, a missing price is an answer with `available: false` instead of an error.
    */
-  feed({ soft = false }: { soft?: boolean } = {}, options: RequestOptions = {}): ApiPromise<PriceFeed> {
+  feed({ soft = false }: { soft?: boolean | undefined } = {}, options: RequestOptions = {}): ApiPromise<PriceFeed> {
     return this.#transport.call(PUBLIC_READ, options, (call) =>
       api.getPriceFeed({ ...call, query: soft ? { soft: '1' } : {} }),
     )
   }
 
   /** One price per hour, oldest first. At most 168 hours back. */
-  history(params: { hours?: number; energy?: number } = {}, options: RequestOptions = {}): ApiPromise<PriceHistory> {
+  history(
+    params: { hours?: number | undefined; energy?: number | undefined } = {},
+    options: RequestOptions = {},
+  ): ApiPromise<PriceHistory> {
     return this.#transport.call(PUBLIC_READ, options, (call) => api.getPriceHistory({ ...call, query: params }))
   }
 }

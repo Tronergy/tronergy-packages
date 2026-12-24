@@ -28,7 +28,10 @@ export class Relays {
     )
   }
 
-  /** Builds the transactions your user signs. They expire after about 5 minutes. */
+  /**
+   * Builds the transactions your user signs. They expire after about 5 minutes. They are not checked here: compare
+   * sender, contract, recipient and amount before you sign. `usdt.build` does this for a USDT transfer.
+   */
   build(
     request: Omit<ConstructTransactionRequest, 'chain'>,
     options: RequestOptions = {},
@@ -41,9 +44,9 @@ export class Relays {
   /** Orders a relay or rental. Spends real TRX from your balance. */
   submit(
     request: Omit<ExecuteRequest, 'chain' | 'idempotencyKey'>,
-    { idempotencyKey = crypto.randomUUID(), ...options }: OrderOptions = {},
+    options: OrderOptions = {},
   ): ApiPromise<ExecuteResult> {
-    return this.#transport.call({ repeatable: true, idempotencyKey }, options, (call) =>
+    return this.#transport.order(options, 'operationId', (call, idempotencyKey) =>
       api.executeRelay({ ...call, body: { chain: 'tron', ...request, idempotencyKey } }),
     )
   }

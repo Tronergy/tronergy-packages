@@ -2,15 +2,15 @@ import { ApiPromise, type WithResponse } from './api-promise.js'
 
 export interface PageParams {
   /** Starts at 1. */
-  page?: number
+  page?: number | undefined
   /** 100 at most. */
-  pageSize?: number
+  pageSize?: number | undefined
 }
 
 interface ListAnswer {
   total: number
-  page?: number
-  pageSize?: number
+  page?: number | undefined
+  pageSize?: number | undefined
 }
 
 type ReadPage<Item, Answer> = (page: number | undefined) => ApiPromise<Page<Item, Answer>>

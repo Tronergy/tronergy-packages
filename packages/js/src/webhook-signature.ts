@@ -1,4 +1,4 @@
-import { WebhookVerificationError } from './core/errors.js'
+import { InvalidInputError, WebhookVerificationError } from './core/errors.js'
 import type { WebhookEventType } from './generated/types.gen.js'
 
 const TOLERANCE_SECONDS = 300
@@ -21,7 +21,7 @@ export interface VerifyWebhookInput {
   /** The secret of your webhook endpoint, starting with `whsec_`. */
   secret: string
   /** How old a request may be, 300 seconds by default. This stops someone from sending an old request again. */
-  toleranceSeconds?: number
+  toleranceSeconds?: number | undefined
 }
 
 /** Checks that a webhook came from Tronergy and returns its event. Throws `WebhookVerificationError` when it did not. */
@@ -31,6 +31,13 @@ export async function verifyWebhook({
   secret,
   toleranceSeconds = TOLERANCE_SECONDS,
 }: VerifyWebhookInput): Promise<WebhookEvent> {
+  if (!Number.isFinite(toleranceSeconds) || toleranceSeconds < 0) {
+    throw new InvalidInputError('INVALID_TOLERANCE', 'toleranceSeconds must be a number, 0 or more')
+  }
+  // Not `instanceof`: a test runner can have its own `Uint8Array`.
+  if (typeof body !== 'string' && Object.prototype.toString.call(body) !== '[object Uint8Array]') {
+    throw new WebhookVerificationError('Pass the body as received, as text or bytes, before any JSON parsing')
+  }
   if (!secret) throw new WebhookVerificationError('The webhook secret is empty')
   const timestamp = readHeader(headers, 'x-tronergy-timestamp')
   const signatures = readHeader(headers, 'x-tronergy-signature')

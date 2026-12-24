@@ -15,7 +15,7 @@ import {
 } from 'tronergy'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import packageJson from '../package.json' with { type: 'json' }
-import { errorOf, RECIPIENT, useMockApi } from './mock.js'
+import { errorOf, RECIPIENT, TEST_KEY, useMockApi } from './mock.js'
 
 const mock = useMockApi()
 const rental = { address: RECIPIENT, energy: 65_000 }
@@ -182,7 +182,7 @@ describe('errors', () => {
     const error = await errorOf(mock.client({ maxRetries: 0 }).balance.get(), type)
     expect(error).toMatchObject({
       code: 'SOME_CODE',
-      message: 'Some text',
+      message: expect.stringMatching(/^Some text/),
       hint: 'Do this',
       status,
       body,
@@ -212,7 +212,69 @@ describe('errors', () => {
   })
 })
 
+describe('error texts', () => {
+  test('the problems of each field are in the text', async () => {
+    const details = {
+      formErrors: ['Too many fields'],
+      fieldErrors: { idempotencyKey: ['Invalid UUID'], mode: ['Required', 'Unknown'] },
+    }
+    await mock.fail({ times: 1, status: 422, body: { ok: false, error: 'Validation failed', details } })
+    const error = await errorOf(mock.client().energy.rent(rental), InvalidRequestError)
+    expect(error.code).toBe('Validation failed')
+    expect(error.message).toBe(
+      'Validation failed: Too many fields; idempotencyKey: Invalid UUID; mode: Required, Unknown',
+    )
+  })
+
+  test('a connection error names its cause, and never the key', async () => {
+    const closed = mock.client({ baseUrl: 'http://127.0.0.1:1', maxRetries: 0 })
+    expect((await errorOf(closed.balance.get(), ConnectionError)).message).toMatch(
+      /could not be reached.*(ECONNREFUSED|bad port)/,
+    )
+    const leaking: typeof fetch = async () => {
+      throw new TypeError('fetch failed', { cause: new Error(`invalid header ${TEST_KEY}`) })
+    }
+    const error = await errorOf(mock.client({ fetch: leaking, maxRetries: 0 }).balance.get(), ConnectionError)
+    expect(error.message).toContain('invalid header')
+    expect(error.message).not.toContain(TEST_KEY)
+  })
+
+  test('a 404 and an answer that is not JSON name the address, without its secret part', async () => {
+    const page = (status: number) => async () => new Response('<html>', { status })
+    const wrong = mock.client({ baseUrl: 'https://example.com', fetch: page(404) })
+    const missing = await errorOf(wrong.balance.get(), NotFoundError)
+    expect(missing.message).toContain('GET https://example.com/gas_tank/portal/balance')
+    const strange = await errorOf(
+      mock.client({ baseUrl: 'https://example.com', fetch: page(200) }).balance.get(),
+      APIError,
+    )
+    expect(strange.message).toContain('GET https://example.com/gas_tank/portal/balance')
+    const order = await errorOf(wrong.checkout.getOrder('id', 'secret-token'), NotFoundError)
+    expect(order.message).toContain('/energy_shop/public/orders/id')
+    expect(order.message).not.toContain('secret-token')
+  })
+})
+
 describe('what is sent', () => {
+  test('the generated `client` does not reach the request: Deno refuses it', async () => {
+    const original = Request
+    vi.stubGlobal(
+      'Request',
+      class extends original {
+        constructor(input: RequestInfo | URL, init?: RequestInit) {
+          if (init && 'client' in init && init.client) throw new TypeError('`client` must be a Deno.HttpClient')
+          super(input, init)
+        }
+      },
+    )
+    const tronergy = mock.client()
+    expect((await tronergy.prices.current()).currency).toBe('TRX')
+    await tronergy.energy.rent(rental)
+    for await (const { payload } of tronergy.operations.stream('x')) expect(payload.status).toBeDefined()
+    await tronergy.webhooks.update('x', { isActive: false } as never)
+    await tronergy.webhooks.delete('x')
+  })
+
   test('Node names the SDK and its version, and public endpoints get no key', async () => {
     const tronergy = mock.client()
     await tronergy.prices.current()

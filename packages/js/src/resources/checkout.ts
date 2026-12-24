@@ -1,5 +1,6 @@
+import { withCheckedAddress } from '../address.js'
 import type { ApiPromise } from '../core/api-promise.js'
-import { CheckoutExpiredError, CheckoutNotDeliveredError } from '../core/errors.js'
+import { CheckoutExpiredError, CheckoutNotDeliveredError, TronergyError } from '../core/errors.js'
 import { poll, type WaitOptions } from '../core/poll.js'
 import type { RequestOptions, Transport } from '../core/transport.js'
 import * as api from '../generated/sdk.gen.js'
@@ -14,6 +15,7 @@ import type {
 const PUBLIC_READ = { needsKey: false, repeatable: true }
 const NOT_DELIVERED = ['credited', 'delivery_failed', 'ignored_internal']
 const LATE_PAYMENT_MS = 180_000
+const ENERGY_PER_TRANSFER = 65_000
 
 export type CheckoutRequest = {
   /** The address that gets the energy. */
@@ -25,7 +27,7 @@ export type CheckoutRequest = {
       transfers?: undefined
     }
   | {
-      /** 1, 2, 5 or 10 times 65,000 energy. */
+      /** A number of transfers in the live `offer`, each with 65,000 energy. */
       transfers: number
       energy?: undefined
     }
@@ -49,8 +51,8 @@ export class Checkout {
 
   /** An estimate for one recipient. The price is not locked. */
   quote(request: CheckoutRequest, options: RequestOptions = {}): ApiPromise<CheckoutQuote> {
-    return this.#transport.call(PUBLIC_READ, options, (call) =>
-      api.quoteCheckout({ ...call, body: orderBody(request) }),
+    return withCheckedAddress(request.recipient, () =>
+      this.#transport.call(PUBLIC_READ, options, (call) => api.quoteCheckout({ ...call, body: orderBody(request) })),
     )
   }
 
@@ -65,8 +67,17 @@ export class Checkout {
     request: CheckoutRequest,
     options: Omit<RequestOptions, 'maxRetries'> = {},
   ): ApiPromise<CheckoutOrderCreated> {
-    return this.#transport.call({ needsKey: false, repeatable: false, once: true }, options, (call) =>
-      api.createCheckoutOrder({ ...call, body: orderBody(request) }),
+    const policy = { needsKey: false, repeatable: false, once: true, confirmedBy: 'accessToken' }
+    return withCheckedAddress(request.recipient, () =>
+      this.#transport.call(
+        policy,
+        options,
+        (call) => api.createCheckoutOrder({ ...call, body: orderBody(request) }),
+        (created) => {
+          assertIsOrderFor(request, created.order)
+          return created
+        },
+      ),
     )
   }
 
@@ -82,7 +93,7 @@ export class Checkout {
 
   /**
    * Waits until the energy is on the address and returns the order, 20 minutes at most by default.
-   * Throws `CheckoutNotDeliveredError` when the payment is refunded instead, `CheckoutExpiredError` when no payment was
+   * Throws `CheckoutNotDeliveredError` when there will be no delivery, `CheckoutExpiredError` when no payment was
    * seen, and `WaitTimeoutError` when it is still running.
    */
   waitForDelivery(
@@ -94,7 +105,7 @@ export class Checkout {
       signal,
     }: WaitOptions & {
       /** A payment sent in time can show up after the order expired. How long to look for it, 3 minutes by default. */
-      latePaymentMs?: number
+      latePaymentMs?: number | undefined
     } = {},
   ): Promise<CheckoutOrder> {
     let expiredSince: number | undefined
@@ -124,6 +135,16 @@ export class Checkout {
       options,
       (call) => api.getCheckoutPayment({ ...call, path: { txHash } }),
       ({ payment }) => payment,
+    )
+  }
+}
+
+function assertIsOrderFor({ recipient, energy, transfers = 0 }: CheckoutRequest, order: CheckoutOrder): void {
+  const energyAmount = energy ?? transfers * ENERGY_PER_TRANSFER
+  if (!order?.id || order.recipient !== recipient || order.energyAmount !== energyAmount) {
+    throw new TronergyError(
+      'ORDER_MISMATCH',
+      'The API returned an order that is not the one you asked for. Do not pay it',
     )
   }
 }

@@ -4,6 +4,7 @@ export {
   APIError,
   type ApiErrorBody,
   AuthenticationError,
+  BatchDispatchError,
   CheckoutExpiredError,
   CheckoutNotDeliveredError,
   ConflictError,

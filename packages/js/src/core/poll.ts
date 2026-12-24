@@ -3,14 +3,16 @@ import { type RequestOptions, sleep } from './transport.js'
 
 export interface WaitOptions {
   /** How long to wait in total. */
-  timeoutMs?: number
+  timeoutMs?: number | undefined
   /** Time between two reads. */
-  intervalMs?: number
-  signal?: AbortSignal
+  intervalMs?: number | undefined
+  signal?: AbortSignal | undefined
 }
 
-interface Poll<Value> extends Required<Omit<WaitOptions, 'signal'>> {
-  signal?: AbortSignal
+interface Poll<Value> {
+  timeoutMs: number
+  intervalMs: number
+  signal?: AbortSignal | undefined
   /** Longest time for one read. */
   requestTimeoutMs: number
   read: (options: RequestOptions) => Promise<Value>

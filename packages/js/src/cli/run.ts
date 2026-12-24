@@ -117,13 +117,16 @@ async function price(tronergy: Tronergy, energy: string | undefined): Promise<An
     ({ energy: amount, priceTrx }) => `${units(amount)} energy for 1 hour: ${priceTrx} TRX`,
   )
   if (feed.usdtTransfer) {
-    const { existingRecipient, newRecipient } = feed.usdtTransfer
+    const { existingRecipient, newRecipient, inactiveSenderActivationTrx } = feed.usdtTransfer
     lines.push(
       '',
-      'One USDT transfer from a wallet without TRX, everything included:',
+      'One USDT transfer from a wallet without TRX, with energy and bandwidth:',
       `  to an address that holds USDT:    ${existingRecipient.totalTrx} TRX`,
       `  to an address that holds no USDT: ${newRecipient.totalTrx} TRX`,
     )
+    if (inactiveSenderActivationTrx) {
+      lines.push(`  once more, if the sending wallet was never used on TRON: ${inactiveSenderActivationTrx} TRX`)
+    }
   }
   lines.push('', `Read at ${feed.quotedAt}. Prices change during the day.`)
   return { data: feed, text: lines.join('\n') }

@@ -1,3 +1,4 @@
+import { withCheckedAddress } from '../address.js'
 import type { ApiPromise } from '../core/api-promise.js'
 import type { OrderOptions, RequestOptions } from '../core/transport.js'
 import type { Estimate, ExecuteResult } from '../generated/types.gen.js'
@@ -20,7 +21,9 @@ export class Energy {
 
   /** What this rental costs. Free. Pass its `quoteId` to `rent` within about 30 seconds to pay at most this price. */
   estimate(rental: EnergyRental, options: RequestOptions = {}): ApiPromise<Estimate> {
-    return this.#relays.estimate({ mode: 'delegate_energy', payload: rentalPayload(rental) }, options)
+    return withCheckedAddress(rental.address, () =>
+      this.#relays.estimate({ mode: 'delegate_energy', payload: rentalPayload(rental) }, options),
+    )
   }
 
   /**
@@ -28,10 +31,12 @@ export class Energy {
    * The energy is there when `operations.wait` returns.
    */
   rent(
-    { quoteId, ...rental }: EnergyRental & { quoteId?: string },
+    { quoteId, ...rental }: EnergyRental & { quoteId?: string | undefined },
     options: OrderOptions = {},
   ): ApiPromise<ExecuteResult> {
-    return this.#relays.submit({ mode: 'delegate_energy', payload: rentalPayload(rental), quoteId }, options)
+    return withCheckedAddress(rental.address, () =>
+      this.#relays.submit({ mode: 'delegate_energy', payload: rentalPayload(rental), quoteId }, options),
+    )
   }
 }
 

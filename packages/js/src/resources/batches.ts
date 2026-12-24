@@ -10,13 +10,16 @@ export class Batches {
     this.#transport = transport
   }
 
-  /** Orders many relays or rentals of one mode. Spends real TRX. `idempotencyKey` protects the whole batch. */
+  /**
+   * Orders many relays or rentals of one mode. Spends real TRX. `idempotencyKey` protects the whole batch.
+   * Throws `BatchDispatchError` when no item could be started. Then use `retry` with its `batchId`.
+   */
   submit(
     request: Omit<BatchRequest, 'chain' | 'batchIdempotencyKey'>,
-    { idempotencyKey = crypto.randomUUID(), ...options }: OrderOptions = {},
+    options: OrderOptions = {},
   ): ApiPromise<BatchAccepted> {
-    return this.#transport.call({ repeatable: true, idempotencyKey }, options, (call) =>
-      api.submitBatch({ ...call, body: { chain: 'tron', ...request, batchIdempotencyKey: idempotencyKey } }),
+    return this.#transport.order(options, 'batchId', (call, batchIdempotencyKey) =>
+      api.submitBatch({ ...call, body: { chain: 'tron', ...request, batchIdempotencyKey } }),
     )
   }
 
@@ -27,6 +30,8 @@ export class Batches {
 
   /** Orders the failed, expired and voided items again. Spends real TRX. Check `skipped` in the answer. */
   retry(id: string, options: RequestOptions = {}): ApiPromise<BatchRetryResult> {
-    return this.#transport.call({ repeatable: false }, options, (call) => api.retryBatch({ ...call, path: { id } }))
+    return this.#transport.call({ repeatable: false, confirmedBy: 'batchId' }, options, (call) =>
+      api.retryBatch({ ...call, path: { id } }),
+    )
   }
 }

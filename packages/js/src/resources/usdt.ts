@@ -1,8 +1,9 @@
+import { addressToHex } from '../address.js'
 import type { ApiPromise } from '../core/api-promise.js'
-import { RequestAbortedError, SimulationRevertedError, TronergyError } from '../core/errors.js'
-import type { OrderOptions, RequestOptions } from '../core/transport.js'
+import { RequestAbortedError, SimulationRevertedError } from '../core/errors.js'
+import { type OrderOptions, orderKey, type RequestOptions } from '../core/transport.js'
 import type { ExecuteResult } from '../generated/types.gen.js'
-import { assertIsTransfer, type SignTransaction, type TronTransaction } from '../tron-transaction.js'
+import { checkedTransfer, type SignTransaction, type TronTransaction } from '../tron-transaction.js'
 import {
   ENERGY_TO_NEW_HOLDER,
   ENERGY_TO_USDT_HOLDER,
@@ -26,6 +27,7 @@ export class Usdt {
    * already has, and another payout may use that energy first.
    */
   async requiredEnergy(transfer: UsdtTransfer, options: RequestOptions = {}): Promise<number> {
+    await checkAddresses(transfer)
     const { breakdown, simulation } = await this.#relays.estimate(
       {
         mode: 'sponsored_broadcast',
@@ -44,8 +46,12 @@ export class Usdt {
     return Math.max(estimated, usual)
   }
 
-  /** Builds the unsigned transfer and checks that it is the one you asked for. Free. Expires after about 5 minutes. */
+  /**
+   * Builds the unsigned transfer. Free. Expires after about 5 minutes. Throws `TRANSACTION_MISMATCH` when it is not
+   * exactly the transfer you asked for, with a fee limit of at most 100 TRX.
+   */
   async build(transfer: UsdtTransfer, options: RequestOptions = {}): Promise<TronTransaction> {
+    await checkAddresses(transfer)
     const { unsignedTxs } = await this.#relays.build(
       {
         mode: 'sponsored_broadcast',
@@ -56,10 +62,7 @@ export class Usdt {
       },
       options,
     )
-    const transaction = unsignedTxs[0]?.tx as TronTransaction | undefined
-    if (!transaction) throw new TronergyError('NO_TRANSACTION', 'The API returned no transaction to sign')
-    await assertIsTransfer(transaction, transfer)
-    return transaction
+    return checkedTransfer(unsignedTxs?.[0]?.tx, transfer)
   }
 
   /** Relays a transaction your user signed. You pay its network cost in real TRX, and it moves real USDT. */
@@ -75,9 +78,13 @@ export class Usdt {
     { sign, ...transfer }: UsdtTransfer & { sign: SignTransaction },
     options: OrderOptions = {},
   ): Promise<ExecuteResult> {
-    const { idempotencyKey, ...requestOptions } = options
+    const idempotencyKey = orderKey(options)
+    const { idempotencyKey: _, ...requestOptions } = options
     const signed = await sign(await this.build(transfer, requestOptions))
     if (options.signal?.aborted) throw new RequestAbortedError(options.signal.reason)
-    return this.submit(signed, options)
+    return this.submit(signed, { ...requestOptions, idempotencyKey })
   }
 }
+
+const checkAddresses = ({ sender, recipient }: UsdtTransfer) =>
+  Promise.all([addressToHex(sender), addressToHex(recipient)])

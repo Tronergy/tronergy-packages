@@ -22,26 +22,28 @@ const LONGEST_RETRY_AFTER_MS = 60_000
 
 export interface TronergyOptions {
   /** Needed for everything except `prices` and `checkout`. Keep it on your server. */
-  apiKey?: string
-  baseUrl?: string
+  apiKey?: string | undefined
+  /** Must start with `https://`. Only `localhost` and loopback addresses may use `http://`. */
+  baseUrl?: string | undefined
   /** Time for one attempt, 30 seconds by default. */
-  timeoutMs?: number
+  timeoutMs?: number | undefined
   /** How often a repeatable request is sent again after 429, 5xx or a lost connection. 2 by default. */
-  maxRetries?: number
-  fetch?: typeof fetch
+  maxRetries?: number | undefined
+  fetch?: typeof fetch | undefined
 }
 
 export interface RequestOptions {
-  signal?: AbortSignal
+  signal?: AbortSignal | undefined
   /** Time for one attempt. */
-  timeoutMs?: number
-  maxRetries?: number
+  timeoutMs?: number | undefined
+  maxRetries?: number | undefined
 }
 
 export interface OrderOptions extends RequestOptions {
   /**
-   * A UUID. The same key always returns the first order and never pays twice. Without one the SDK makes a new key per
-   * call. Save your own key with the order to be safe when your program crashes.
+   * A UUID. The same key always returns the first order and never pays twice. Leave the option out and the SDK makes a
+   * new key per call. Save your own key with the order to be safe when your program crashes. A key that is present but
+   * `undefined` is an error, because it would be a second order.
    */
   idempotencyKey?: string
 }
@@ -61,29 +63,42 @@ interface Policy {
   /** Never send it again, not even after a clear refusal. */
   once?: boolean
   idempotencyKey?: string
+  /** A field that a successful answer must have. Without it nobody knows if the order exists. */
+  confirmedBy?: string
+}
+
+interface Progress {
+  /** True after an attempt without a clear answer. */
+  isUnclear: boolean
+  /** Method and address of the request, without the query: that can carry an access token. */
+  target: string
 }
 
 type GeneratedCall<Data> = (options: CallOptions) => Promise<{ data?: Data; error?: unknown; response?: Response }>
 
 export class Transport {
   readonly #client: Client
-  readonly #hasKey: boolean
+  readonly #apiKey: string | undefined
   readonly #fetch: typeof fetch
   readonly timeoutMs: number
   readonly #maxRetries: number
 
   constructor(options: TronergyOptions) {
-    this.#hasKey = Boolean(options.apiKey)
+    checkApiKey(options.apiKey)
+    checkBaseUrl(options.baseUrl)
+    this.#apiKey = options.apiKey
     this.#fetch = options.fetch ?? ((input, init) => fetch(input, init))
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
     this.#maxRetries = options.maxRetries ?? DEFAULT_MAX_RETRIES
-    this.#client = createClient(
-      createConfig({
-        baseUrl: options.baseUrl ?? DEFAULT_BASE_URL,
-        auth: options.apiKey,
-        headers: runsInNode() ? { 'user-agent': `tronergy-js/${version}` } : {},
-        parseAs: 'json',
-      }),
+    this.#client = withoutClientOption(
+      createClient(
+        createConfig({
+          baseUrl: options.baseUrl ?? DEFAULT_BASE_URL,
+          auth: options.apiKey,
+          headers: runsInNode() ? { 'user-agent': `tronergy-js/${version}` } : {},
+          parseAs: 'json',
+        }),
+      ),
     )
   }
 
@@ -97,27 +112,57 @@ export class Transport {
     return new ApiPromise(this.#call(policy, options, send, pick))
   }
 
+  /** Sends a paid order. Its key makes it safe to send again. `confirmedBy` names the ID in the answer. */
+  order<Answer>(
+    options: OrderOptions,
+    confirmedBy: string,
+    send: (call: CallOptions, idempotencyKey: string) => ReturnType<GeneratedCall<Answer>>,
+  ): ApiPromise<Answer> {
+    const order = async () => {
+      const key = orderKey(options)
+      const policy = { repeatable: true, idempotencyKey: key, confirmedBy }
+      return this.#call(
+        policy,
+        options,
+        (call) => send(call, key),
+        (answer: Answer) => answer,
+      )
+    }
+    return new ApiPromise(order())
+  }
+
   async #call<Answer, Data>(
     policy: Policy,
     options: RequestOptions,
     send: GeneratedCall<Answer>,
     pick: (answer: Answer) => Data,
   ): Promise<WithResponse<Data>> {
+    const progress: Progress = { isUnclear: false, target: '' }
     try {
       this.#checkKey(policy)
       const { data, error, response } = await send({
         client: this.#client,
-        fetch: (input) => this.#sendWithRetries(input as Request, policy, options),
+        fetch: (input) => this.#sendWithRetries(input as Request, policy, options, progress),
         signal: options.signal,
       })
-      if (!response) throw error instanceof TronergyError ? error : new ConnectionError(undefined, { cause: error })
-      if (!response.ok) throw errorForResponse(response, error)
+      if (!response) throw error instanceof TronergyError ? error : this.#connectionError(error)
+      if (!response.ok) throw errorForResponse(response, error, progress.target)
       if (!data || typeof data !== 'object') {
-        throw new APIError(response, {}, 'INVALID_RESPONSE', 'The API sent an answer that is not JSON')
+        progress.isUnclear = true
+        throw new APIError(
+          response,
+          {},
+          'INVALID_RESPONSE',
+          `The answer is not JSON (${progress.target}). Check baseUrl`,
+        )
       }
+      if (policy.confirmedBy) assertConfirmed(data, policy.confirmedBy, response, progress)
       return { data: pick(data), response, requestId: requestIdOf(response) }
     } catch (error) {
-      if (error instanceof TronergyError) error.idempotencyKey = policy.idempotencyKey
+      if (error instanceof TronergyError) {
+        error.idempotencyKey = policy.idempotencyKey
+        error.mayHaveBeenProcessed = progress.isUnclear
+      }
       throw error
     }
   }
@@ -129,28 +174,19 @@ export class Transport {
     return {
       client: this.#client,
       signal: close,
-      fetch: async (input) => {
-        const timeout = new AbortController()
-        const timer = setTimeout(() => timeout.abort(), timeoutMs)
-        const request = input as Request
-        try {
-          const response = await this.#fetch(
-            new Request(request, { signal: AbortSignal.any([request.signal, timeout.signal]) }),
-          )
-          if (!response.ok) throw errorForResponse(response, await response.json().catch(() => undefined))
-          return response
-        } catch (error) {
-          if (timeout.signal.aborted) throw new ConnectionTimeoutError(timeoutMs, { cause: error })
-          throw error
-        } finally {
-          clearTimeout(timer)
-        }
-      },
+      fetch: (input) =>
+        withLimits(timeoutMs, close, async (signal) => {
+          const request = input as Request
+          const response = await this.#fetch(request, { signal, redirect: 'manual' })
+          refuseRedirect(response)
+          if (response.ok) return response
+          throw errorForResponse(response, await response.json().catch(() => undefined), targetOf(request))
+        }),
     }
   }
 
   #checkKey({ needsKey = true }: Policy): void {
-    if (needsKey && !this.#hasKey) {
+    if (needsKey && !this.#apiKey) {
       throw new InvalidInputError(
         'MISSING_API_KEY',
         'This call needs an API key. Create one at https://dash.tronergy.io/signup?utm_source=npm&utm_medium=package&utm_campaign=js-sdk',
@@ -158,11 +194,16 @@ export class Transport {
     }
   }
 
-  async #sendWithRetries(request: Request, policy: Policy, options: RequestOptions): Promise<Response> {
+  async #sendWithRetries(
+    request: Request,
+    policy: Policy,
+    options: RequestOptions,
+    progress: Progress,
+  ): Promise<Response> {
     const { signal } = options
     const retries = policy.once ? 0 : (options.maxRetries ?? this.#maxRetries)
     for (let attempt = 0; ; attempt += 1) {
-      const outcome = await this.#attempt(request.clone(), options)
+      const outcome = await this.#attempt(request.clone(), options, progress)
       const wait = retryDelayMs(outcome, attempt, policy.repeatable)
       if (attempt >= retries || wait === undefined) {
         if (outcome instanceof Error) throw outcome
@@ -173,20 +214,137 @@ export class Transport {
   }
 
   /** The body is read here, so that an answer that breaks off counts as a lost connection. */
-  async #attempt(request: Request, options: RequestOptions): Promise<Response | ConnectionError> {
-    const timeoutMs = options.timeoutMs ?? this.timeoutMs
-    const timeout = AbortSignal.timeout(timeoutMs)
-    const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout
+  async #attempt(request: Request, options: RequestOptions, progress: Progress): Promise<Response | ConnectionError> {
+    if (options.signal?.aborted) throw new RequestAbortedError(options.signal.reason)
+    const wasUnclear = progress.isUnclear
+    progress.isUnclear = true
+    progress.target = targetOf(request)
     try {
-      const response = await this.#fetch(new Request(request, { signal }))
-      const text = await response.text()
-      const { status, statusText, headers } = response
-      return new Response(text || null, { status, statusText, headers })
-    } catch (cause) {
-      if (options.signal?.aborted) throw new RequestAbortedError(options.signal.reason)
-      if (timeout.aborted) return new ConnectionTimeoutError(timeoutMs, { cause })
-      return new ConnectionError(undefined, { cause })
+      return await withLimits(options.timeoutMs ?? this.timeoutMs, options.signal, async (signal) => {
+        const response = await this.#fetch(request, { signal, redirect: 'manual' })
+        refuseRedirect(response)
+        const text = await response.text()
+        const { status, statusText, headers } = response
+        if (status < 500) progress.isUnclear = wasUnclear
+        return new Response(text || null, { status, statusText, headers })
+      })
+    } catch (error) {
+      if (error instanceof ConnectionError) return error
+      if (error instanceof TronergyError) throw error
+      return this.#connectionError(error)
     }
+  }
+
+  #connectionError(cause: unknown): ConnectionError {
+    const reason = innermostText(cause)
+    const text = this.#apiKey ? reason.replaceAll(this.#apiKey, '[API key]') : reason
+    return new ConnectionError(`The API could not be reached${text && `: ${text}`}`, { cause })
+  }
+}
+
+/**
+ * Ends the work after `timeoutMs` or when `outer` is aborted. The race makes sure of it: a `Request` made with a signal
+ * forgets that signal when the garbage collector runs, and an own `fetch` can ignore it.
+ */
+async function withLimits<Result>(
+  timeoutMs: number,
+  outer: AbortSignal | undefined,
+  work: (signal: AbortSignal) => Promise<Result>,
+): Promise<Result> {
+  if (outer?.aborted) throw new RequestAbortedError(outer.reason)
+  const controller = new AbortController()
+  let stop = (_error: TronergyError) => {}
+  const stopped = new Promise<never>((_, reject) => {
+    stop = (error) => {
+      reject(error)
+      controller.abort(error)
+    }
+  })
+  const timer = setTimeout(() => stop(new ConnectionTimeoutError(timeoutMs)), timeoutMs)
+  const abort = () => stop(new RequestAbortedError(outer?.reason))
+  outer?.addEventListener('abort', abort, { once: true })
+  try {
+    return await Promise.race([work(controller.signal), stopped])
+  } finally {
+    clearTimeout(timer)
+    outer?.removeEventListener('abort', abort)
+  }
+}
+
+/** `fetch failed` says nothing. The reason, for example `ECONNREFUSED`, is in the cause of its cause. */
+function innermostText(error: unknown): string {
+  let last = error
+  while (last instanceof Error && last.cause) last = last.cause
+  const { code, message } = (last ?? {}) as { code?: unknown; message?: unknown }
+  const isNew = typeof code === 'string' && !String(message).includes(code)
+  return [isNew && code, message].filter(Boolean).join(' ')
+}
+
+function targetOf({ method, url }: Request): string {
+  return `${method} ${url.split('?')[0]}`
+}
+
+/** The generated functions pass their `client` on to `new Request`, where Deno expects a client of its own. */
+function withoutClientOption(client: Client): Client {
+  const strip = <Send extends (options: never) => unknown>(send: Send) =>
+    (({ client: _client, ...options }: { client?: unknown }) => send(options as never)) as unknown as Send
+  return {
+    ...client,
+    get: strip(client.get),
+    post: strip(client.post),
+    put: strip(client.put),
+    patch: strip(client.patch),
+    delete: strip(client.delete),
+    sse: { ...client.sse, get: strip(client.sse.get) },
+  }
+}
+
+/** The API key and the order must not go to another host, and the API never redirects. */
+function refuseRedirect(response: Response): void {
+  const { status, type, redirected } = response
+  if (type !== 'opaqueredirect' && !redirected && (status < 300 || status > 399)) return
+  const message = 'The answer was a redirect, and the SDK does not follow it. Check baseUrl and your proxy'
+  throw new APIError(response, {}, 'REDIRECTED', message)
+}
+
+function assertConfirmed(answer: object, idField: string, response: Response, progress: Progress): void {
+  const { ok, status, [idField]: id } = answer as Record<string, unknown>
+  if (status === 'dispatch_failed') throw errorForResponse(response, answer)
+  if (ok === true && typeof id === 'string' && id) return
+  progress.isUnclear = true
+  const message = 'The API did not confirm the order. It may exist: do not order again with a new key'
+  throw new APIError(response, answer, 'INVALID_RESPONSE', message)
+}
+
+/** The key you passed, or a new one when the option is left out. */
+export function orderKey(options: OrderOptions): string {
+  if (!('idempotencyKey' in options)) return crypto.randomUUID()
+  if (typeof options.idempotencyKey === 'string' && options.idempotencyKey) return options.idempotencyKey
+  throw new InvalidInputError(
+    'INVALID_IDEMPOTENCY_KEY',
+    'The option idempotencyKey is there but has no key in it. Pass your key, or leave the option out for a new order',
+  )
+}
+
+/** Otherwise the header is refused later, by an error that repeats the whole key. */
+function checkApiKey(apiKey: string | undefined): void {
+  if (apiKey && !/^[\x21-\x7e]+$/.test(apiKey)) {
+    throw new InvalidInputError(
+      'INVALID_API_KEY',
+      'The API key has a space, a line break or another character that no key has. Copy it again',
+    )
+  }
+}
+
+function checkBaseUrl(baseUrl = DEFAULT_BASE_URL): void {
+  const url = URL.canParse(baseUrl) ? new URL(baseUrl) : undefined
+  const isLocal = /^(localhost|127(\.\d+){3}|\[::1\])$/.test(url?.hostname ?? '')
+  const isSafe = url?.protocol === 'https:' || (url?.protocol === 'http:' && isLocal)
+  if (!isSafe || url?.username || url?.password) {
+    throw new InvalidInputError(
+      'INVALID_BASE_URL',
+      'baseUrl must start with https://, without a user name. Only this computer may use http://',
+    )
   }
 }
 

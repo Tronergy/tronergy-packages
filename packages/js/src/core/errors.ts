@@ -2,10 +2,19 @@ import type { ApiError as ApiErrorBody, CheckoutOrder, Operation } from '../gene
 
 export type { ApiErrorBody }
 
-/** Every error this package throws. Match on `code`: it stays the same when the text changes. */
+/**
+ * Every error this package throws. Match on `code`: it stays the same when the text changes. Most codes look like
+ * `INSUFFICIENT_BALANCE`, some are short sentences like `Validation failed`.
+ */
 export class TronergyError extends Error {
   /** Set when a paid order failed. Pass the same key again to repeat the order without paying twice. */
   idempotencyKey?: string
+  /**
+   * Set when a request failed. True when an attempt ended without a clear answer from the API, for example with a lost
+   * connection, a time limit or a 5xx. An order may exist then, also when the last answer was a refusal: do not order
+   * with a new key or at another provider before you know.
+   */
+  mayHaveBeenProcessed?: boolean
 
   constructor(
     readonly code: string,
@@ -31,7 +40,7 @@ export class APIError extends TronergyError {
 
   constructor(response: Response, body: Partial<ApiErrorBody>, code?: string, message?: string) {
     const errorCode = code ?? body.error ?? `HTTP_${response.status}`
-    super(errorCode, message ?? body.message ?? errorCode)
+    super(errorCode, [message ?? body.message ?? errorCode, fieldProblems(body.details)].filter(Boolean).join(': '))
     this.body = body
     this.status = response.status
     this.headers = response.headers
@@ -56,6 +65,17 @@ export class NotFoundError extends APIError {}
 export class ConflictError extends APIError {}
 /** 5xx: something failed on the side of the API. */
 export class ServerError extends APIError {}
+
+/** The batch exists, but none of its items could be started. Order them again with `batches.retry(batchId)`. */
+export class BatchDispatchError extends APIError {
+  readonly batchId: string
+
+  constructor(response: Response, body: Partial<ApiErrorBody>, batchId: string) {
+    const message = `No item of the batch could be started. Order them again with batches.retry('${batchId}')`
+    super(response, body, 'BATCH_DISPATCH_FAILED', message)
+    this.batchId = batchId
+  }
+}
 
 /** 429: too many requests. */
 export class RateLimitError extends APIError {
@@ -95,25 +115,37 @@ export class SimulationRevertedError extends TronergyError {
 
 /**
  * The operation ended, but not in `completed`. `code` is its `errorCode`, or its status in capitals.
- * When `operation.txHash` is set, look it up on the blockchain before you order again: it can still have landed.
+ * Only `operation.retryable === true` says that nothing reached the blockchain. In every other case check there before
+ * you order or send again, also without a `txHash`: with `BROADCAST_OUTCOME_UNKNOWN` nobody knows yet if it landed.
  */
 export class OperationFailedError extends TronergyError {
   constructor(readonly operation: Operation) {
+    const reason = operation.errorMessage ? `: ${operation.errorMessage.replace(/\.$/, '')}` : ''
+    const advice =
+      operation.retryable === true
+        ? ''
+        : '. It may have reached the blockchain. Check there before you order or send again'
     super(
       operation.errorCode ?? operation.status.toUpperCase(),
-      `Operation ${operation.id} is ${operation.status}${operation.errorMessage ? `: ${operation.errorMessage}` : ''}`,
+      `Operation ${operation.id} is ${operation.status}${reason}${advice}`,
     )
   }
 }
 
-/** The payment of a checkout order will not be delivered. Staff refund it to the wallet that paid. */
+/**
+ * The energy of a checkout order will not be delivered. Staff refund the payment by hand when `payment.status` is
+ * `credited`, except a very small one (`creditReason` is `dust`). In other cases ask support.
+ */
 export class CheckoutNotDeliveredError extends TronergyError {
   constructor(readonly order: CheckoutOrder) {
-    const reason = order.payment?.creditReason
-    super(
-      'CHECKOUT_NOT_DELIVERED',
-      `Order ${order.id} will not be delivered${reason ? ` (${reason})` : ''}. Staff refund the payment`,
-    )
+    const { status, creditReason: reason } = order.payment ?? {}
+    const isRefunded = status === 'credited' && reason !== 'dust'
+    const next = isRefunded
+      ? 'Staff refund the payment by hand'
+      : reason === 'dust'
+        ? 'This payment is too small to be sent back'
+        : 'Ask support what happens with the payment'
+    super('CHECKOUT_NOT_DELIVERED', `Order ${order.id} will not be delivered${reason ? ` (${reason})` : ''}. ${next}`)
   }
 }
 
@@ -159,13 +191,29 @@ export function retryAfterMs(headers: Headers): number | undefined {
   return Number.isFinite(wait) ? Math.max(0, wait) : undefined
 }
 
-export function errorForResponse(response: Response, answer: unknown): APIError {
+/** `idempotencyKey: Invalid UUID; amount: Required` */
+function fieldProblems(details: Partial<ApiErrorBody>['details']): string {
+  const { formErrors, fieldErrors } = (details ?? {}) as { formErrors?: unknown; fieldErrors?: unknown }
+  const general = Array.isArray(formErrors) ? formErrors : []
+  const fields = Object.entries(fieldErrors ?? {}).map(
+    ([field, problems]) => `${field}: ${[problems].flat().join(', ')}`,
+  )
+  return [...general, ...fields].join('; ')
+}
+
+/** `target` is named when the address itself can be wrong. */
+export function errorForResponse(response: Response, answer: unknown, target = ''): APIError {
   const body = (answer && typeof answer === 'object' ? answer : {}) as Partial<ApiErrorBody>
+  const { status: state, batchId } = body as { status?: unknown; batchId?: unknown }
+  if (state === 'dispatch_failed' && typeof batchId === 'string') return new BatchDispatchError(response, body, batchId)
   const { status } = response
   if (status === 400 || status === 422) return new InvalidRequestError(response, body)
   if (status === 401) return new AuthenticationError(response, body)
   if (status === 403) return new PermissionDeniedError(response, body)
-  if (status === 404) return new NotFoundError(response, body)
+  if (status === 404) {
+    const text = body.message ?? body.error ?? 'Nothing was found at this address'
+    return new NotFoundError(response, body, undefined, target ? `${text} (${target})` : text)
+  }
   if (status === 409) return new ConflictError(response, body)
   if (status === 429) return new RateLimitError(response, body)
   if (status >= 500) return new ServerError(response, body)
