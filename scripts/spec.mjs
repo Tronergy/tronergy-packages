@@ -38,7 +38,7 @@ function validate(schema, value) {
 }
 
 export function checkRequestBody(operation, body) {
-  const schema = operation.requestBody?.content['application/json'].schema
+  const schema = resolve(operation.requestBody)?.content['application/json'].schema
   return schema ? validate(schema, body ?? {}) : []
 }
 

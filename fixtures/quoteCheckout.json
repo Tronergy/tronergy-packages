@@ -1,0 +1,21 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/energy_shop/public/quote",
+    "body": {
+      "recipient": "TJRabPrwbZy45sbavfcjinPJC18kjpRTv8",
+      "energyAmount": 65000
+    }
+  },
+  "status": 200,
+  "body": {
+    "ok": true,
+    "energyAmount": 65000,
+    "amountTrx": "1.810000",
+    "breakdown": {
+      "energySun": "1810000",
+      "activationSun": "0",
+      "bandwidthSun": "0"
+    }
+  }
+}

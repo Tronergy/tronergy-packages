@@ -1,0 +1,32 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/energy_shop/public/offer",
+    "body": null
+  },
+  "status": 200,
+  "body": {
+    "ok": true,
+    "payTo": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+    "boardId": "00000000-0000-4000-8000-000000000030",
+    "validUntil": "2026-12-24T13:59:00.275Z",
+    "tiers": [
+      {
+        "transfers": 1,
+        "energyAmount": 65000,
+        "amountSun": "1810000",
+        "amountTrx": "1.810000"
+      },
+      {
+        "transfers": 2,
+        "energyAmount": 130000,
+        "amountSun": "3630000",
+        "amountTrx": "3.630000"
+      }
+    ],
+    "orderTtlSeconds": 900,
+    "minEnergy": 65000,
+    "maxEnergy": 131000,
+    "estimatedDeliverySeconds": 90
+  }
+}

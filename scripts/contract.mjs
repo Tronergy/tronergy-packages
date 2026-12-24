@@ -12,6 +12,7 @@ if (process.argv.includes('--live')) {
     '/relayer_tron/public/price-feed',
     '/relayer_tron/public/price-history?hours=168',
     '/relayer_tron/public/price-history?hours=999',
+    '/energy_shop/public/offer',
     '/gas_tank/portal/balance',
   ]) {
     const response = await fetch(server + path)

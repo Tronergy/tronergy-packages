@@ -1,0 +1,34 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/energy_shop/public/orders/00000000-0000-4000-8000-000000000031?token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "body": null
+  },
+  "status": 200,
+  "body": {
+    "ok": true,
+    "order": {
+      "id": "00000000-0000-4000-8000-000000000031",
+      "recipient": "TJRabPrwbZy45sbavfcjinPJC18kjpRTv8",
+      "energyAmount": 65000,
+      "durationSeconds": 3600,
+      "payTo": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+      "amountSun": "1810137",
+      "amountTrx": "1.810137",
+      "breakdown": {
+        "energySun": "1810000",
+        "activationSun": "0",
+        "bandwidthSun": "0"
+      },
+      "expiresAt": "2026-12-24T14:15:00.000Z",
+      "status": "paid",
+      "payment": {
+        "txHash": "abababababababababababababababababababababababababababababababab",
+        "status": "delivered",
+        "creditReason": null,
+        "delegationTxHash": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "deliveredAt": "2026-12-24T14:02:10.000Z"
+      }
+    }
+  }
+}

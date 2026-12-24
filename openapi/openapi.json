@@ -52,6 +52,10 @@
     {
       "name": "API keys",
       "description": "List and revoke your API keys. New keys are created in the dashboard."
+    },
+    {
+      "name": "Checkout",
+      "description": "Beta. Buy energy without an account or API key: create an order and pay its exact TRX amount from your own wallet."
     }
   ],
   "externalDocs": {
@@ -2063,9 +2067,231 @@
           }
         }
       }
+    },
+    "/energy_shop/public/offer": {
+      "get": {
+        "operationId": "getCheckoutOffer",
+        "tags": [
+          "Checkout"
+        ],
+        "summary": "Current offer",
+        "description": "Beta. The pay-to address and the ready-made amounts of this moment. Send exactly one of the listed amounts to `payTo` from your own wallet and the energy goes to the sending address. To send energy to another address, or to lock a price, create an order. Limit: 60 requests per minute per IP address.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The offer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutOffer"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/CheckoutUnavailable"
+          }
+        }
+      }
+    },
+    "/energy_shop/public/quote": {
+      "post": {
+        "operationId": "quoteCheckout",
+        "tags": [
+          "Checkout"
+        ],
+        "summary": "Price for a recipient",
+        "description": "Beta. An estimate for one recipient. Nothing is stored and the price is not locked. Limit: 30 requests per minute per IP address.",
+        "security": [],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/CheckoutOrderBody"
+        },
+        "responses": {
+          "200": {
+            "description": "The estimate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutQuote"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/UpstreamFailed"
+          },
+          "503": {
+            "$ref": "#/components/responses/CheckoutUnavailable"
+          }
+        }
+      }
+    },
+    "/energy_shop/public/orders": {
+      "post": {
+        "operationId": "createCheckoutOrder",
+        "tags": [
+          "Checkout"
+        ],
+        "summary": "Create an order",
+        "description": "Beta. Locks a price until `expiresAt`. Send exactly `amountTrx` to `payTo` before then, from your own wallet and not from an exchange. A wrong or late amount is not delivered; staff refund it to the sending wallet.\n\nThis request has no idempotency key, so do not repeat it automatically when the result is unclear. An unpaid order costs nothing and expires on its own, but the number of open orders is limited. Limit: 10 requests per minute per IP address.",
+        "security": [],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/CheckoutOrderBody"
+        },
+        "responses": {
+          "201": {
+            "description": "The order. Save `accessToken`, it is shown once and is needed to read the order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutOrderCreated"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/UpstreamFailed"
+          },
+          "503": {
+            "$ref": "#/components/responses/CheckoutUnavailable"
+          }
+        }
+      }
+    },
+    "/energy_shop/public/orders/{id}": {
+      "get": {
+        "operationId": "getCheckoutOrder",
+        "tags": [
+          "Checkout"
+        ],
+        "summary": "Get an order",
+        "description": "Beta. The order and its payment. A wrong token answers `404`. An `expired` order can still turn `paid` for a few minutes, when the payment was sent in time. Limit: 120 requests per minute per IP address.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Order ID, a UUID.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "token",
+            "in": "query",
+            "required": true,
+            "description": "The `accessToken` from Create an order.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutOrderResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/UpstreamFailed"
+          },
+          "503": {
+            "$ref": "#/components/responses/CheckoutUnavailable"
+          }
+        }
+      }
+    },
+    "/energy_shop/public/payments/{txHash}": {
+      "get": {
+        "operationId": "getCheckoutPayment",
+        "tags": [
+          "Checkout"
+        ],
+        "summary": "Look up a payment",
+        "description": "Beta. Finds a TRX payment by its transaction hash. A new payment shows up about a minute after it is sent; until then the answer is `404`. Limit: 60 requests per minute per IP address.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "txHash",
+            "in": "path",
+            "required": true,
+            "description": "Transaction hash of your TRX payment, 64 hex characters.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The payment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutPaymentResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/UpstreamFailed"
+          },
+          "503": {
+            "$ref": "#/components/responses/CheckoutUnavailable"
+          }
+        }
+      }
     }
   },
   "components": {
+    "requestBodies": {
+      "CheckoutOrderBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CheckoutOrderRequest"
+            },
+            "example": {
+              "recipient": "TJRabPrwbZy45sbavfcjinPJC18kjpRTv8",
+              "energyAmount": 65000
+            }
+          }
+        }
+      }
+    },
     "securitySchemes": {
       "apiKey": {
         "type": "apiKey",
@@ -2253,6 +2479,21 @@
               "error": "PRICE_UNAVAILABLE",
               "message": "No energy provider can be priced right now",
               "hint": "Try again in a minute."
+            }
+          }
+        }
+      },
+      "CheckoutUnavailable": {
+        "description": "The checkout is paused, busy or has no price right now.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            },
+            "example": {
+              "ok": false,
+              "error": "SHOP_DISABLED",
+              "message": "Buying energy without an account is not available right now."
             }
           }
         }
@@ -4396,6 +4637,319 @@
           },
           "limit": {
             "type": "integer"
+          }
+        }
+      },
+      "CheckoutTier": {
+        "type": "object",
+        "required": [
+          "transfers",
+          "energyAmount",
+          "amountSun",
+          "amountTrx"
+        ],
+        "properties": {
+          "transfers": {
+            "type": "integer",
+            "description": "Number of USDT transfers to addresses that hold USDT."
+          },
+          "energyAmount": {
+            "type": "integer"
+          },
+          "amountSun": {
+            "type": "string"
+          },
+          "amountTrx": {
+            "type": "string",
+            "description": "The exact amount to send."
+          }
+        }
+      },
+      "CheckoutOffer": {
+        "type": "object",
+        "required": [
+          "ok",
+          "payTo",
+          "validUntil",
+          "tiers"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "payTo": {
+            "type": "string",
+            "description": "Send TRX here. Read it again before each payment."
+          },
+          "boardId": {
+            "type": "string"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The amounts are valid until this time."
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CheckoutTier"
+            }
+          },
+          "orderTtlSeconds": {
+            "type": "integer",
+            "description": "How long a new order can be paid."
+          },
+          "minEnergy": {
+            "type": "integer",
+            "description": "Smallest energy amount of an order."
+          },
+          "maxEnergy": {
+            "type": "integer",
+            "description": "Largest energy amount of an order."
+          },
+          "estimatedDeliverySeconds": {
+            "type": "integer"
+          }
+        }
+      },
+      "CheckoutOrderRequest": {
+        "type": "object",
+        "required": [
+          "recipient"
+        ],
+        "description": "Send either `energyAmount` or `transfers`, not both.",
+        "properties": {
+          "recipient": {
+            "description": "The address that receives the energy. Not a smart contract.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TronAddress"
+              }
+            ]
+          },
+          "energyAmount": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Between `minEnergy` and `maxEnergy` of the offer."
+          },
+          "transfers": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "`1`, `2`, `5` or `10` times 65,000 energy."
+          }
+        }
+      },
+      "CheckoutBreakdown": {
+        "type": "object",
+        "properties": {
+          "energySun": {
+            "type": "string"
+          },
+          "activationSun": {
+            "type": "string"
+          },
+          "bandwidthSun": {
+            "type": "string"
+          }
+        }
+      },
+      "CheckoutQuote": {
+        "type": "object",
+        "required": [
+          "ok",
+          "energyAmount",
+          "amountTrx"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "energyAmount": {
+            "type": "integer"
+          },
+          "amountTrx": {
+            "type": "string",
+            "description": "Estimated price. An order can differ by a small amount that identifies it."
+          },
+          "breakdown": {
+            "$ref": "#/components/schemas/CheckoutBreakdown"
+          }
+        }
+      },
+      "CheckoutOrderPayment": {
+        "type": "object",
+        "required": [
+          "txHash",
+          "status"
+        ],
+        "properties": {
+          "txHash": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "`received`, `matched`, `funded`, `dispatched`, `delivered`, `delivery_failed`, `outcome_unknown` or `credited`. `delivered`: the energy is on the address. `credited`: not delivered, staff refund the payment. New values can be added."
+          },
+          "creditReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why it is refunded, for example `late`, `underpaid` or `overpaid`."
+          },
+          "delegationTxHash": {
+            "type": "string",
+            "nullable": true
+          },
+          "deliveredAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "CheckoutOrder": {
+        "type": "object",
+        "required": [
+          "id",
+          "recipient",
+          "energyAmount",
+          "payTo",
+          "amountSun",
+          "amountTrx",
+          "expiresAt",
+          "status",
+          "payment"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "recipient": {
+            "type": "string"
+          },
+          "energyAmount": {
+            "type": "integer"
+          },
+          "durationSeconds": {
+            "type": "integer",
+            "description": "How long the energy stays."
+          },
+          "payTo": {
+            "type": "string",
+            "description": "Send the TRX here."
+          },
+          "amountSun": {
+            "type": "string",
+            "description": "The exact amount to send, in sun."
+          },
+          "amountTrx": {
+            "type": "string",
+            "description": "The exact amount to send, with 6 decimals. Do not round it."
+          },
+          "breakdown": {
+            "$ref": "#/components/schemas/CheckoutBreakdown"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "description": "`awaiting_payment`, `paid` or `expired`. `paid` does not mean delivered, see `payment.status`. New values can be added."
+          },
+          "payment": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CheckoutOrderPayment"
+              }
+            ]
+          }
+        }
+      },
+      "CheckoutOrderResult": {
+        "type": "object",
+        "required": [
+          "ok",
+          "order"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "order": {
+            "$ref": "#/components/schemas/CheckoutOrder"
+          }
+        }
+      },
+      "CheckoutOrderCreated": {
+        "type": "object",
+        "required": [
+          "ok",
+          "order",
+          "accessToken"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "order": {
+            "$ref": "#/components/schemas/CheckoutOrder"
+          },
+          "accessToken": {
+            "type": "string",
+            "description": "Needed to read the order. Shown once."
+          }
+        }
+      },
+      "CheckoutPayment": {
+        "type": "object",
+        "required": [
+          "status",
+          "amountSun"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Same values as `payment.status` of an order."
+          },
+          "mode": {
+            "type": "string",
+            "description": "`order`, `quick` (an amount of the offer) or `none`."
+          },
+          "amountSun": {
+            "type": "string"
+          },
+          "recipient": {
+            "type": "string",
+            "nullable": true
+          },
+          "energyAmount": {
+            "type": "integer",
+            "nullable": true
+          },
+          "creditReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "delegationTxHash": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "CheckoutPaymentResult": {
+        "type": "object",
+        "required": [
+          "ok",
+          "payment"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "payment": {
+            "$ref": "#/components/schemas/CheckoutPayment"
           }
         }
       }
