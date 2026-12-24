@@ -21,7 +21,8 @@ A rewrite. The README has a table for the move from 1.x.
 
 ### Changed
 
-- `baseUrl` must use `https://`, except on your own computer. Redirects are not followed.
+- `baseUrl` must use `https://`, except on your own computer.
+- A `timeoutMs`, `intervalMs` or `maxRetries` that is not a usable number is an error. `Infinity` means no time limit.
 - An `idempotencyKey` that is present but `undefined` is an error. It was a new order.
 - An order that the API does not confirm with an ID is an error, and so is a batch of which no item could be started.
 - `operations.wait` throws when an operation fails. `waitForOperation` returned it.
@@ -39,8 +40,12 @@ A rewrite. The README has a table for the move from 1.x.
 
 ### Fixed
 
-- `timeoutMs` could stop working after the garbage collector ran, and a request then waited for minutes.
 - The texts of errors name the wrong field, the cause of a lost connection, and the address of a 404.
+
+## 1.0.2
+
+- `timeoutMs` works again after the garbage collector ran, and with an own `fetch` that takes only the request. Before, a call could wait for minutes or forever.
+- Redirects are not followed. The error has the code `REDIRECTED`. Before, a redirect sent the API key and the order to another host.
 
 ## 1.0.1
 
