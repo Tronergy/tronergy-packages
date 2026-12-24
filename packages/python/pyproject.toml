@@ -39,3 +39,7 @@ packages = ["src/tronergy"]
 
 [tool.hatch.build.targets.sdist]
 include = ["src", "examples", "README.md", "CHANGELOG.md", "LICENSE"]
+
+# Without this uv keeps a cached build when only the source changes, and tests run old code.
+[tool.uv]
+cache-keys = [{ file = "pyproject.toml" }, { file = "README.md" }, { file = "src/**/*.py" }]

@@ -50,7 +50,7 @@ operation = tronergy.wait_for_operation(relay.operation_id)
 print(operation.status, operation.tx_hash)
 ```
 
-Complete script: [examples/send_usdt.py](examples/send_usdt.py)
+Complete script: [examples/send_usdt.py](https://github.com/Tronergy/tronergy-packages/blob/main/packages/python/examples/send_usdt.py)
 
 ## Rent energy before a payout
 
@@ -72,7 +72,7 @@ if operation.status != "completed":
 - An idempotency key you use again returns the first rental, still `completed`, even when its energy is used or its hour is over. Check the energy on the address before you send.
 - Decide what happens if the energy does not arrive in time: stop the payout, or continue and burn TRX.
 
-Complete payout script that does all of this: [examples/payout/payout.py](examples/payout/payout.py)
+Complete payout script that does all of this: [examples/payout/payout.py](https://github.com/Tronergy/tronergy-packages/blob/main/packages/python/examples/payout/payout.py)
 
 ## Errors and retries
 

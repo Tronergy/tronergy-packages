@@ -2,8 +2,10 @@
 
 import json
 import ssl
+import time
 from http.client import HTTPException
 from typing import Any, Callable
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import certifi
@@ -15,6 +17,10 @@ SUN = 1_000_000
 # What a USDT transfer used on chain in December 2026. TRON can raise or lower it.
 ENERGY_TO_HOLDER = 64_285
 ENERGY_TO_EMPTY = 130_285
+RETRY_SECONDS = 2
+# The network price changes only by a vote on TRON, and TronGrid soon refuses readers without a key.
+NETWORK_PRICE_SECONDS = 600
+_network_price = {"sun": 0, "read_at": 0.0}
 
 __all__ = ["tron_energy_price", "usdt_transfer_cost", "get_tools"]
 
@@ -25,10 +31,18 @@ def _read(url: str) -> dict[str, Any]:
     context = ssl.create_default_context()
     context.load_verify_locations(certifi.where())
     try:
-        with urlopen(request, timeout=15, context=context) as response:
+        try:
+            response = urlopen(request, timeout=15, context=context)
+        except HTTPError as error:
+            if error.code != 429:
+                raise
+            time.sleep(RETRY_SECONDS)
+            response = urlopen(request, timeout=15, context=context)
+        with response:
             answer = json.load(response)
     except (OSError, ValueError, HTTPException) as error:
-        raise ToolException(f"The price could not be read: {error}. Do not guess a price.") from error
+        host = request.host.split(":")[0]
+        raise ToolException(f"The price could not be read from {host}: {error}. Do not guess a price.") from error
     if not isinstance(answer, dict):
         raise ToolException("The price could not be read: unexpected answer. Do not guess a price.")
     return answer
@@ -46,11 +60,14 @@ def _rental(energy: int, read: Callable[[str], dict[str, Any]]) -> dict[str, Any
 
 
 def _burn_sun(read: Callable[[str], dict[str, Any]]) -> int:
+    if _network_price["sun"] and time.monotonic() - _network_price["read_at"] < NETWORK_PRICE_SECONDS:
+        return int(_network_price["sun"])
     parameters = read(NETWORK_URL).get("chainParameter")
     for item in parameters if isinstance(parameters, list) else []:
         if isinstance(item, dict) and item.get("key") == "getEnergyFee":
             price = item.get("value")
             if isinstance(price, int) and price > 0:
+                _network_price.update(sun=price, read_at=time.monotonic())
                 return price
     raise ToolException("The network energy price could not be read. Do not guess it.")
 

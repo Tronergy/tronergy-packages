@@ -29,7 +29,7 @@ Pass `get_tools()` to your agent like any other list of LangChain tools. When a 
 ## What the numbers mean
 
 - A transfer to an address that already holds USDT usually needs 64,285 energy, and one to an address with no USDT 130,285. These two amounts are fixed in the package. They were measured on chain in December 2026, and TRON can raise or lower them.
-- The price of burned energy comes live from TronGrid, and the rental price live from our price API. A rental can be billed for more energy than you ask for. `billed_energy` shows the amount.
+- The price of burned energy comes from TronGrid and is kept for 10 minutes. The rental price comes live from our price API. A rental can be billed for more energy than you ask for. `billed_energy` shows the amount.
 - Bandwidth is not included.
 - The comparison covers burning and Tronergy only. Other sellers may cost less.
 
