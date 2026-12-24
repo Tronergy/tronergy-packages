@@ -62,8 +62,6 @@ interface Policy {
   needsKey?: boolean
   /** True when sending it twice changes nothing: reads, quotes, and orders with an idempotency key. */
   repeatable: boolean
-  /** Never send it again, not even after a clear refusal. */
-  once?: boolean
   idempotencyKey?: string
   /** A field that a successful answer must have. Without it nobody knows if the order exists. */
   confirmedBy?: string
@@ -206,7 +204,7 @@ export class Transport {
     progress: Progress,
   ): Promise<Response> {
     const { signal } = options
-    const retries = policy.once ? 0 : (options.maxRetries ?? this.#maxRetries)
+    const retries = options.maxRetries ?? this.#maxRetries
     for (let attempt = 0; ; attempt += 1) {
       const outcome = await this.#attempt(request.clone(), options, progress)
       const wait = retryDelayMs(outcome, attempt, policy.repeatable)

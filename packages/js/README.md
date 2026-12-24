@@ -91,33 +91,40 @@ In rare cases a `completed` operation becomes `voided` later, because the blockc
 `checkout` needs no API key. You create an order, pay it in TRX from your own wallet, and the energy goes to the recipient. This part is new and can change.
 
 ```js
-const { order, accessToken } = await new Tronergy().checkout.createOrder({ recipient, energy: 65_000 })
+const { checkout } = new Tronergy()
+const idempotencyKey = crypto.randomUUID() // save it first
+const { order, accessToken } = await checkout.createOrder({ recipient, energy: 65_000 }, { idempotencyKey })
 console.log(`Send exactly ${order.amountTrx} TRX to ${order.payTo} before ${order.expiresAt}`)
-const delivered = await new Tronergy().checkout.waitForDelivery({ id: order.id, accessToken })
+// After you sent the TRX with your own wallet:
+await checkout.reportPayment({ id: order.id, accessToken, txHash })
+const delivered = await checkout.waitForDelivery({ id: order.id, accessToken })
 ```
 
 - **Send the exact amount.** Do not round it.
 - **Pay from your own wallet, not from an exchange.** An exchange can change the amount or send it late, and a refund goes to the wallet that paid.
 - A wrong or late amount is not delivered. Our staff refund it by hand.
-- The SDK never pays for you, and it never repeats `createOrder` on its own, because an order has no idempotency key. If the call fails without an answer, an order may exist. It costs nothing while it is unpaid, and it expires. Pay only an order you have in your hands.
+- The SDK never pays for you. `createOrder` is safe to repeat with the same `idempotencyKey`: it returns the same order and token. The key protects the order and not your TRX transfer, so save the signed transaction before you send it, and never sign a second one for the same order.
+- `reportPayment` never pays either. We find an exact payment without it too, but it can be faster, and only with it the order shows a payment of a wrong amount.
 - `order.energyAmount` is the energy you pay for. It can be higher than what you asked for, so check it and `order.amountTrx` before you pay.
 - `createOrder` throws `ORDER_MISMATCH` when the order is for another recipient or has less energy than you asked for. Do not pay it.
 - `waitForDelivery` throws `CheckoutNotDeliveredError` when there will be no delivery. Its text says if staff refund the payment: very small payments are not sent back. It throws `CheckoutExpiredError` when no payment was seen.
+- With `getOrder` you follow an order yourself: read `state`, and stop when `final` is `true`. After `refund_owed` do not buy again in a loop.
+- One IP address can have 3 unpaid orders at a time and 50 new orders a day.
 
 ## All methods
 
-|                   |                                                                                           |
-| ----------------- | ----------------------------------------------------------------------------------------- |
-| `prices`          | `current` `feed` `history`                                                                |
-| `energy`          | `rent` `estimate`                                                                         |
-| `usdt`            | `requiredEnergy` `send` `build` `submit`                                                  |
-| `operations`      | `get` `list` `wait` `cancel` `stats` `stream`                                             |
-| `batches`         | `submit` `get` `retry`                                                                    |
-| `relays`          | `estimate` `build` `submit` `modes`, for every relay mode, close to the API               |
-| `balance`         | `get` `depositAddress` `accounts` `stats` `transactions` `usage` `alerts`                 |
-| `webhooks`        | `list` `create` `update` `delete` `rotateSecret` `test` `deliveries` `redeliver` `verify` |
-| `keys`            | `list` `revoke`                                                                           |
-| `checkout` (beta) | `offer` `quote` `createOrder` `getOrder` `waitForDelivery` `payment`                      |
+|                   |                                                                                              |
+| ----------------- | -------------------------------------------------------------------------------------------- |
+| `prices`          | `current` `feed` `history`                                                                   |
+| `energy`          | `rent` `estimate`                                                                            |
+| `usdt`            | `requiredEnergy` `send` `build` `submit`                                                     |
+| `operations`      | `get` `list` `wait` `cancel` `stats` `stream`                                                |
+| `batches`         | `submit` `get` `retry`                                                                       |
+| `relays`          | `estimate` `build` `submit` `modes`, for every relay mode, close to the API                  |
+| `balance`         | `get` `depositAddress` `accounts` `stats` `transactions` `usage` `alerts`                    |
+| `webhooks`        | `list` `create` `update` `delete` `rotateSecret` `test` `deliveries` `redeliver` `verify`    |
+| `keys`            | `list` `revoke`                                                                              |
+| `checkout` (beta) | `offer` `price` `quote` `createOrder` `reportPayment` `getOrder` `waitForDelivery` `payment` |
 
 These spend real TRX: `energy.rent`, `usdt.send`, `usdt.submit`, `relays.submit`, `batches.submit` and `batches.retry`.
 

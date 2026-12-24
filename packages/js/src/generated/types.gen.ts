@@ -977,6 +977,57 @@ export type CheckoutOrderRequest = {
     transfers?: number;
 };
 
+export type CheckoutNewOrder = CheckoutOrderRequest & {
+    /**
+     * A random UUID, one for each order. The same request with the same key returns the same order.
+     */
+    idempotencyKey?: string;
+};
+
+export type CheckoutPrice = {
+    ok: boolean;
+    energyAmount: number;
+    /**
+     * How long the energy stays.
+     */
+    durationSeconds: number;
+    amountSun: string;
+    /**
+     * Lowest amount of an order at this price.
+     */
+    amountTrx: string;
+    maxAmountSun: string;
+    /**
+     * Highest amount of an order at this price.
+     */
+    maxAmountTrx: string;
+};
+
+export type CheckoutPaymentReport = {
+    /**
+     * Hash of the TRX transaction, 64 hex characters.
+     */
+    txHash: string;
+};
+
+export type CheckoutRefund = {
+    /**
+     * `owed`, `sent` or `too_small` (under 0.1 TRX, not sent back). New values can be added.
+     */
+    status: string;
+    reason: string;
+    amountSun: string;
+    amountTrx: string;
+    /**
+     * The address that paid.
+     */
+    toAddress: string;
+    /**
+     * The transaction that sent the TRX back.
+     */
+    txHash: string | null;
+};
+
 export type CheckoutBreakdown = {
     energySun?: string;
     activationSun?: string;
@@ -1034,6 +1085,27 @@ export type CheckoutOrder = {
      */
     status: string;
     payment: CheckoutOrderPayment | null;
+    /**
+     * `awaiting_payment`, `confirming`, `delivering`, `delayed`, `delivered`, `refund_owed`, `refunded`, `expired` or `payment_reverted`. New values can be added.
+     */
+    state: string;
+    /**
+     * Stop asking when it is `true`. Only a payment that arrives after an order `expired` can still change it.
+     */
+    final: boolean;
+    /**
+     * `0` when the order can no longer be paid.
+     */
+    secondsLeftToPay: number;
+    /**
+     * The last transaction hash you reported.
+     */
+    reportedTxHash: string | null;
+    /**
+     * An estimate. We do not promise a time.
+     */
+    estimatedDeliverySeconds?: number;
+    refund: CheckoutRefund | null;
 };
 
 export type CheckoutOrderResult = {
@@ -1045,7 +1117,7 @@ export type CheckoutOrderCreated = {
     ok: boolean;
     order: CheckoutOrder;
     /**
-     * Needed to read the order. Shown once.
+     * Needed to read the order. Only the same request with the same `idempotencyKey` returns it again.
      */
     accessToken: string;
 };
@@ -1064,6 +1136,7 @@ export type CheckoutPayment = {
     energyAmount?: number | null;
     creditReason?: string | null;
     delegationTxHash?: string | null;
+    refund?: CheckoutRefund | null;
 };
 
 export type CheckoutPaymentResult = {
@@ -2444,6 +2517,48 @@ export type GetCheckoutOfferResponses = {
 
 export type GetCheckoutOfferResponse = GetCheckoutOfferResponses[keyof GetCheckoutOfferResponses];
 
+export type GetCheckoutPriceData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Between `minEnergy` and `maxEnergy` of the offer.
+         */
+        energyAmount: number;
+    };
+    url: '/energy_shop/public/price';
+};
+
+export type GetCheckoutPriceErrors = {
+    /**
+     * The request cannot be processed as sent. Fix it before you send it again.
+     */
+    422: ApiError;
+    /**
+     * Too many requests. Wait `Retry-After` seconds, or up to a minute when the header is absent.
+     */
+    429: ApiError;
+    /**
+     * Something failed on our side. Retry with the same idempotency key.
+     */
+    500: ApiError;
+    /**
+     * The checkout is paused, busy or has no price right now.
+     */
+    503: ApiError;
+};
+
+export type GetCheckoutPriceError = GetCheckoutPriceErrors[keyof GetCheckoutPriceErrors];
+
+export type GetCheckoutPriceResponses = {
+    /**
+     * The price.
+     */
+    200: CheckoutPrice;
+};
+
+export type GetCheckoutPriceResponse = GetCheckoutPriceResponses[keyof GetCheckoutPriceResponses];
+
 export type QuoteCheckoutData = {
     body: CheckoutOrderBody;
     path?: never;
@@ -2482,13 +2597,17 @@ export type QuoteCheckoutResponses = {
 export type QuoteCheckoutResponse = QuoteCheckoutResponses[keyof QuoteCheckoutResponses];
 
 export type CreateCheckoutOrderData = {
-    body: CheckoutOrderBody;
+    body: CheckoutNewOrder;
     path?: never;
     query?: never;
     url: '/energy_shop/public/orders';
 };
 
 export type CreateCheckoutOrderErrors = {
+    /**
+     * This `idempotencyKey` belongs to an order with another recipient or amount of energy.
+     */
+    409: ApiError;
     /**
      * The request cannot be processed as sent. Fix it before you send it again.
      */
@@ -2511,7 +2630,11 @@ export type CreateCheckoutOrderError = CreateCheckoutOrderErrors[keyof CreateChe
 
 export type CreateCheckoutOrderResponses = {
     /**
-     * The order. Save `accessToken`, it is shown once and is needed to read the order.
+     * The order that this `idempotencyKey` already created, with the same token.
+     */
+    200: CheckoutOrderCreated;
+    /**
+     * The new order. Save `accessToken`, it is needed to read the order.
      */
     201: CheckoutOrderCreated;
 };
@@ -2564,6 +2687,61 @@ export type GetCheckoutOrderResponses = {
 };
 
 export type GetCheckoutOrderResponse = GetCheckoutOrderResponses[keyof GetCheckoutOrderResponses];
+
+export type ReportCheckoutPaymentData = {
+    body: CheckoutPaymentReport;
+    path: {
+        /**
+         * Order ID, a UUID.
+         */
+        id: string;
+    };
+    query: {
+        /**
+         * The `accessToken` from Create an order.
+         */
+        token: string;
+    };
+    url: '/energy_shop/public/orders/{id}/payment';
+};
+
+export type ReportCheckoutPaymentErrors = {
+    /**
+     * Unknown ID, or not yours.
+     */
+    404: ApiError;
+    /**
+     * The order ended more than an hour ago.
+     */
+    409: ApiError;
+    /**
+     * The request cannot be processed as sent. Fix it before you send it again.
+     */
+    422: ApiError;
+    /**
+     * Too many requests. Wait `Retry-After` seconds, or up to a minute when the header is absent.
+     */
+    429: ApiError;
+    /**
+     * Something failed on our side. Retry with the same idempotency key.
+     */
+    500: ApiError;
+    /**
+     * The checkout is paused, busy or has no price right now.
+     */
+    503: ApiError;
+};
+
+export type ReportCheckoutPaymentError = ReportCheckoutPaymentErrors[keyof ReportCheckoutPaymentErrors];
+
+export type ReportCheckoutPaymentResponses = {
+    /**
+     * The order as it is now. It does not mean that the payment was found.
+     */
+    202: CheckoutOrderResult;
+};
+
+export type ReportCheckoutPaymentResponse = ReportCheckoutPaymentResponses[keyof ReportCheckoutPaymentResponses];
 
 export type GetCheckoutPaymentData = {
     body?: never;

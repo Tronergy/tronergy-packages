@@ -62,8 +62,7 @@ export async function use(): Promise<string> {
   tronergy.energy.rent({ address: 'T' })
   // @ts-expect-error energy or transfers, not both
   tronergy.checkout.quote({ recipient: 'T', energy: 1, transfers: 1 })
-  // @ts-expect-error an order without an idempotency key can not be repeated
-  tronergy.checkout.createOrder({ recipient: 'T', energy: 1 }, { maxRetries: 1 })
+  tronergy.checkout.createOrder({ recipient: 'T', energy: 1 }, { idempotencyKey: 'key', maxRetries: 1 })
   return operation.status + data.operationId + requestId + event.type
 }
 export const failed = (error: unknown) => error instanceof OperationFailedError && error.operation.status
@@ -86,6 +85,8 @@ tronergy.energy.rent({ address: 'T', energy: 1, quoteId: text }, { signal })
 export const input: VerifyWebhookInput = { body: '', headers: {}, secret: '', toleranceSeconds: number }
 // @ts-expect-error a key that is undefined would be a second order
 tronergy.energy.rent({ address: 'T', energy: 1 }, { idempotencyKey: text })
+// @ts-expect-error the same for an order without an account
+tronergy.checkout.createOrder({ recipient: 'T', energy: 1 }, { idempotencyKey: text })
 `)
   await compile('exact.mts', '--module', 'nodenext', '--exactOptionalPropertyTypes')
   await compile('bundled.ts', '--module', 'esnext', '--moduleResolution', 'bundler')

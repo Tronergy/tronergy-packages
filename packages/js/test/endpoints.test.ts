@@ -44,9 +44,11 @@ test('every endpoint of the API file is reachable through a method', async () =>
     keys.list(),
     keys.revoke(id),
     checkout.offer(),
+    checkout.price(65_000),
     checkout.quote(transfer),
     checkout.createOrder(transfer),
     checkout.getOrder(id, 'token'),
+    checkout.reportPayment({ id, accessToken: 'token', txHash: 'ab'.repeat(32) }),
     checkout.payment('ab'.repeat(32)),
   ]
   for (const outcome of await Promise.allSettled(calls)) {

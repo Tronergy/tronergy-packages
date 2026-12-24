@@ -2,12 +2,14 @@ import {
   CheckoutExpiredError,
   CheckoutNotDeliveredError,
   type CheckoutOrder,
+  ConflictError,
+  ConnectionError,
+  InvalidInputError,
   NotFoundError,
-  TronergyError,
   WaitTimeoutError,
 } from 'tronergy'
 import { expect, test } from 'vitest'
-import { errorOf, RECIPIENT, useMockApi } from './mock.js'
+import { errorOf, FAILING_ADDRESS, RECIPIENT, useMockApi } from './mock.js'
 
 const mock = useMockApi()
 const checkout = () => mock.client({ apiKey: undefined }).checkout
@@ -47,14 +49,67 @@ test('an order names the exact amount, and is sent without an API key', async ()
 })
 
 test.each([{ status: 429, retryAfter: 0 }, { status: 503 }, { lost: 'answer' as const }, { lost: 'request' as const }])(
-  'creating an order is never repeated: %o',
+  'creating an order is repeated with the same key: %o',
   async (failure) => {
     await mock.fail({ times: 1, ...failure })
-    const { checkout } = mock.client({ maxRetries: 5 })
-    await errorOf(checkout.createOrder({ recipient: RECIPIENT, energy: 65_000 }), TronergyError)
-    expect(await mock.log()).toHaveLength(1)
+    const { order } = await checkout().createOrder({ recipient: RECIPIENT, energy: 65_000 })
+    const sent = await mock.log()
+    expect(sent.map(({ body }) => body.idempotencyKey)).toEqual(Array(2).fill(sent[0]?.body.idempotencyKey))
+    expect(sent[0]?.body.idempotencyKey).toMatch(/^[0-9a-f-]{36}$/)
+    expect(order.state).toBe('awaiting_payment')
   },
 )
+
+test('your own key returns the same order and token, and not an order for something else', async () => {
+  const options = { idempotencyKey: crypto.randomUUID() }
+  const first = await checkout().createOrder({ recipient: RECIPIENT, energy: 65_000 }, options)
+  const again = await checkout().createOrder({ recipient: RECIPIENT, energy: 65_000 }, options)
+  expect([again.order.id, again.accessToken]).toEqual([first.order.id, first.accessToken])
+  const other = checkout().createOrder({ recipient: RECIPIENT, energy: 131_000 }, options)
+  expect(await errorOf(other, ConflictError)).toMatchObject({ code: 'IDEMPOTENCY_KEY_REUSED', ...options })
+  await mock.log()
+  const missing = { idempotencyKey: undefined } as unknown as { idempotencyKey: string }
+  await errorOf(checkout().createOrder({ recipient: RECIPIENT, energy: 65_000 }, missing), InvalidInputError)
+  expect(await mock.log()).toEqual([])
+})
+
+test('an error keeps the key, so that the order can be found again', async () => {
+  await mock.fail({ times: 1, lost: 'answer' })
+  const failing = checkout().createOrder({ recipient: RECIPIENT, energy: 65_000 }, { maxRetries: 0 })
+  const { idempotencyKey, mayHaveBeenProcessed } = await errorOf(failing, ConnectionError)
+  expect(mayHaveBeenProcessed).toBe(true)
+  const options = { idempotencyKey: idempotencyKey ?? '' }
+  const { response } = await checkout().createOrder({ recipient: RECIPIENT, energy: 65_000 }, options).withResponse()
+  expect(response.status).toBe(200)
+})
+
+test('the price of an amount of energy needs no key and creates nothing', async () => {
+  expect(await checkout().price(65_000)).toMatchObject({ amountTrx: '2.030000', maxAmountSun: '2079999' })
+  expect(await mock.log()).toMatchObject([{ path: '/energy_shop/public/price?energyAmount=65000', withKey: false }])
+})
+
+test('a reported payment is followed to the end, and can be reported again', async () => {
+  const order = await newOrder()
+  const txHash = 'ab'.repeat(32)
+  await mock.fail({ times: 1, lost: 'answer' })
+  const reported = await checkout().reportPayment({ ...order, txHash })
+  expect(reported).toMatchObject({ reportedTxHash: txHash, final: false })
+  const delivered = await checkout().waitForDelivery(order, fast)
+  expect(delivered).toMatchObject({ state: 'delivered', final: true, secondsLeftToPay: 0, refund: null })
+})
+
+test('an order shows the refund that is owed', async () => {
+  const { order, accessToken } = await checkout().createOrder({ recipient: FAILING_ADDRESS, energy: 65_000 })
+  await checkout().reportPayment({ id: order.id, accessToken, txHash: 'cd'.repeat(32) })
+  const { order: last } = await errorOf(
+    checkout().waitForDelivery({ id: order.id, accessToken }, fast),
+    CheckoutNotDeliveredError,
+  )
+  expect(last).toMatchObject({
+    state: 'refund_owed',
+    refund: { status: 'owed', reason: 'delivery_failed', txHash: null },
+  })
+})
 
 test('waits from the payment to the delivery', async () => {
   const order = await newOrder()

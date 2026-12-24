@@ -1,5 +1,5 @@
 # Publishes to npm or PyPI. Only a person can start it, for a version tag, after the one-time setup in PUBLISHING.md:
-#   gh workflow run publish.yml --ref js-v2.0.0
+#   gh workflow run publish.yml --ref js-v2.1.0
 # GitHub releases are made by release.yml and never start this.
 name: Publish to a registry
 

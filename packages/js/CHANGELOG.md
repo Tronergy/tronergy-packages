@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.1.0
+
+### Added
+
+- `checkout.createOrder` takes an `idempotencyKey` and sends one with every order. The same key returns the same order and token.
+- `checkout.reportPayment` tells the API which TRX transaction pays an order.
+- `checkout.price` reads the price of an amount of energy without creating an order.
+- An order has `state`, `final`, `secondsLeftToPay`, `estimatedDeliverySeconds`, `reportedTxHash` and `refund`. A payment has `refund`.
+
+### Changed
+
+- `checkout.createOrder` is sent again after a lost answer, a 429 or a 5xx, like every other order. It was sent only once, because it had no key.
+
 ## 2.0.0
 
 A rewrite. The README has a table for the move from 1.x.

@@ -1109,6 +1109,34 @@ paths:
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/CheckoutUnavailable' }
 
+  /energy_shop/public/price:
+    get:
+      operationId: getCheckoutPrice
+      tags: [Checkout]
+      summary: Price for an amount of energy
+      description: >-
+        Beta. The price for an address that is already active on TRON. Creates nothing and does not lock the price. At
+        this price an order costs between `amountTrx` and `maxAmountTrx`, because each order gets its own exact amount.
+        Limit: 60 requests per minute per IP address.
+      security: []
+      parameters:
+        - name: energyAmount
+          in: query
+          required: true
+          description: Between `minEnergy` and `maxEnergy` of the offer.
+          schema: { type: integer, minimum: 1 }
+          example: 65000
+      responses:
+        '200':
+          description: The price.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CheckoutPrice' }
+        '422': { $ref: '#/components/responses/InvalidRequest' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/UpstreamFailed' }
+        '503': { $ref: '#/components/responses/CheckoutUnavailable' }
+
   /energy_shop/public/quote:
     post:
       operationId: quoteCheckout
@@ -1140,17 +1168,37 @@ paths:
         not from an exchange. A wrong or late amount is not delivered; staff refund it to the sending wallet.
 
 
-        This request has no idempotency key, so do not repeat it automatically when the result is unclear. An unpaid
-        order costs nothing and expires on its own, but the number of open orders is limited. Limit: 10 requests per
-        minute per IP address.
+        Send a random UUID as `idempotencyKey` and save it first. When the result is unclear, repeat the same request: it
+        returns the same order and token. Without a key a repeat creates a second order. An unpaid order costs nothing
+        and expires on its own. Limits per IP address: 3 unpaid orders at a time, 50 new orders a day and 10 requests
+        per minute.
       security: []
-      requestBody: { $ref: '#/components/requestBodies/CheckoutOrderBody' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CheckoutNewOrder' }
+            example:
+              recipient: TJRabPrwbZy45sbavfcjinPJC18kjpRTv8
+              energyAmount: 65000
+              idempotencyKey: 00000000-0000-4000-8000-000000000001
       responses:
-        '201':
-          description: The order. Save `accessToken`, it is shown once and is needed to read the order.
+        '200':
+          description: The order that this `idempotencyKey` already created, with the same token.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/CheckoutOrderCreated' }
+        '201':
+          description: The new order. Save `accessToken`, it is needed to read the order.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CheckoutOrderCreated' }
+        '409':
+          description: This `idempotencyKey` belongs to an order with another recipient or amount of energy.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+              example: { ok: false, error: IDEMPOTENCY_KEY_REUSED, message: This idempotency key belongs to a different order. Use a new key for a new order. }
         '422': { $ref: '#/components/responses/InvalidRequest' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/UpstreamFailed' }
@@ -1162,8 +1210,9 @@ paths:
       tags: [Checkout]
       summary: Get an order
       description: >-
-        Beta. The order and its payment. A wrong token answers `404`. An `expired` order can still turn `paid` for a few
-        minutes, when the payment was sent in time. Limit: 120 requests per minute per IP address.
+        Beta. The order and its payment. Read `state`, and stop asking when `final` is `true`. A wrong token answers
+        `404`. An `expired` order can still turn `paid` for a few minutes, when the payment was sent in time. Limit: 120
+        requests per minute per IP address.
       security: []
       parameters:
         - name: id
@@ -1187,14 +1236,60 @@ paths:
         '500': { $ref: '#/components/responses/UpstreamFailed' }
         '503': { $ref: '#/components/responses/CheckoutUnavailable' }
 
+  /energy_shop/public/orders/{id}/payment:
+    post:
+      operationId: reportCheckoutPayment
+      tags: [Checkout]
+      summary: Report the payment of an order
+      description: >-
+        Beta. Names the TRX transaction that pays the order. This never pays anything. We find an exact payment without
+        this call too, but it can be faster, and with it the order also shows a payment of a wrong amount. Safe to repeat
+        with the same hash. One order takes up to 3 different hashes. Limit: 20 requests per minute per IP address.
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Order ID, a UUID.
+          schema: { type: string }
+        - name: token
+          in: query
+          required: true
+          description: The `accessToken` from Create an order.
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CheckoutPaymentReport' }
+            example: { txHash: c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00 }
+      responses:
+        '202':
+          description: The order as it is now. It does not mean that the payment was found.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CheckoutOrderResult' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: The order ended more than an hour ago.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+              example: { ok: false, error: ORDER_CLOSED, message: This order ended more than an hour ago. }
+        '422': { $ref: '#/components/responses/InvalidRequest' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/UpstreamFailed' }
+        '503': { $ref: '#/components/responses/CheckoutUnavailable' }
+
   /energy_shop/public/payments/{txHash}:
     get:
       operationId: getCheckoutPayment
       tags: [Checkout]
       summary: Look up a payment
       description: >-
-        Beta. Finds a TRX payment by its transaction hash. A new payment shows up about a minute after it is sent; until
-        then the answer is `404`. Limit: 60 requests per minute per IP address.
+        Beta. Finds a TRX payment by its transaction hash. A payment that matches an order or the offer usually shows up
+        a few seconds after its block, any other payment about a minute later. Until then the answer is `404`. Limit: 120
+        requests per minute per IP address.
       security: []
       parameters:
         - name: txHash
@@ -2152,6 +2247,38 @@ components:
           allOf: [{ $ref: '#/components/schemas/TronAddress' }]
         energyAmount: { type: integer, minimum: 1, description: Between `minEnergy` and `maxEnergy` of the offer. }
         transfers: { type: integer, minimum: 1, description: '`1`, `2`, `5` or `10` times 65,000 energy.' }
+    CheckoutNewOrder:
+      allOf:
+        - $ref: '#/components/schemas/CheckoutOrderRequest'
+        - type: object
+          properties:
+            idempotencyKey: { type: string, format: uuid, description: 'A random UUID, one for each order. The same request with the same key returns the same order.' }
+    CheckoutPrice:
+      type: object
+      required: [ok, energyAmount, durationSeconds, amountSun, amountTrx, maxAmountSun, maxAmountTrx]
+      properties:
+        ok: { type: boolean }
+        energyAmount: { type: integer }
+        durationSeconds: { type: integer, description: How long the energy stays. }
+        amountSun: { type: string }
+        amountTrx: { type: string, description: Lowest amount of an order at this price. }
+        maxAmountSun: { type: string }
+        maxAmountTrx: { type: string, description: Highest amount of an order at this price. }
+    CheckoutPaymentReport:
+      type: object
+      required: [txHash]
+      properties:
+        txHash: { type: string, description: 'Hash of the TRX transaction, 64 hex characters.' }
+    CheckoutRefund:
+      type: object
+      required: [status, reason, amountSun, amountTrx, toAddress, txHash]
+      properties:
+        status: { type: string, description: '`owed`, `sent` or `too_small` (under 0.1 TRX, not sent back). New values can be added.' }
+        reason: { type: string }
+        amountSun: { type: string }
+        amountTrx: { type: string }
+        toAddress: { type: string, description: The address that paid. }
+        txHash: { type: string, nullable: true, description: The transaction that sent the TRX back. }
     CheckoutBreakdown:
       type: object
       properties:
@@ -2177,7 +2304,7 @@ components:
         deliveredAt: { type: string, format: date-time, nullable: true }
     CheckoutOrder:
       type: object
-      required: [id, recipient, energyAmount, payTo, amountSun, amountTrx, expiresAt, status, payment]
+      required: [id, recipient, energyAmount, payTo, amountSun, amountTrx, expiresAt, status, payment, state, final, secondsLeftToPay, reportedTxHash, refund]
       properties:
         id: { type: string }
         recipient: { type: string }
@@ -2193,6 +2320,15 @@ components:
           type: object
           nullable: true
           allOf: [{ $ref: '#/components/schemas/CheckoutOrderPayment' }]
+        state: { type: string, description: '`awaiting_payment`, `confirming`, `delivering`, `delayed`, `delivered`, `refund_owed`, `refunded`, `expired` or `payment_reverted`. New values can be added.' }
+        final: { type: boolean, description: 'Stop asking when it is `true`. Only a payment that arrives after an order `expired` can still change it.' }
+        secondsLeftToPay: { type: integer, description: '`0` when the order can no longer be paid.' }
+        reportedTxHash: { type: string, nullable: true, description: The last transaction hash you reported. }
+        estimatedDeliverySeconds: { type: integer, description: An estimate. We do not promise a time. }
+        refund:
+          type: object
+          nullable: true
+          allOf: [{ $ref: '#/components/schemas/CheckoutRefund' }]
     CheckoutOrderResult:
       type: object
       required: [ok, order]
@@ -2205,7 +2341,7 @@ components:
       properties:
         ok: { type: boolean }
         order: { $ref: '#/components/schemas/CheckoutOrder' }
-        accessToken: { type: string, description: Needed to read the order. Shown once. }
+        accessToken: { type: string, description: Needed to read the order. Only the same request with the same `idempotencyKey` returns it again. }
     CheckoutPayment:
       type: object
       required: [status, amountSun]
@@ -2217,6 +2353,10 @@ components:
         energyAmount: { type: integer, nullable: true }
         creditReason: { type: string, nullable: true }
         delegationTxHash: { type: string, nullable: true }
+        refund:
+          type: object
+          nullable: true
+          allOf: [{ $ref: '#/components/schemas/CheckoutRefund' }]
     CheckoutPaymentResult:
       type: object
       required: [ok, payment]

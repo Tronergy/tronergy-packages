@@ -1,6 +1,6 @@
 {
   "name": "tronergy",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Official Tronergy SDK for Node.js and TypeScript. Read the live TRON energy price, rent energy before a USDT TRC-20 transfer, or send USDT from a wallet that holds no TRX. With a command line tool.",
   "license": "MIT",
   "author": "Tronergy (https://tronergy.io)",
