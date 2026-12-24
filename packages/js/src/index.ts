@@ -21,7 +21,7 @@ export { verifyWebhook } from './webhook.js'
 export const USDT_CONTRACT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'
 export const FINAL_STATUSES: readonly string[] = ['completed', 'failed', 'voided', 'expired']
 
-const VERSION = '1.0.1'
+const VERSION = '1.0.2'
 const DEFAULT_BASE_URL = 'https://apiv2.tronergy.io/api'
 const RENTAL_SECONDS = 3600
 const ENERGY_EXISTING_HOLDER = 65_000
@@ -234,6 +234,7 @@ async function unwrap<Data>(
 ): Promise<NonNullable<Data>> {
   const { data, error, response } = await call
   if (response?.ok && data) return data
+  if (error instanceof TronergyError) throw error
   if (!response) {
     throw new TronergyError('NETWORK_ERROR', error instanceof Error ? error.message : 'The API could not be reached')
   }
@@ -255,13 +256,17 @@ function retryingFetch(send: typeof fetch, timeoutMs: number, maxRetries: number
       const signal = streaming ? request.signal : AbortSignal.any([request.signal, AbortSignal.timeout(timeoutMs)])
       const lastAttempt = attempt >= maxRetries || streaming
       try {
-        const response = await send(new Request(request.clone(), { signal }))
+        // A `Request` made with a signal forgets it when the garbage collector runs, so `fetch` gets the signal itself.
+        const response = await send(request.clone(), { signal, redirect: 'manual' })
+        if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
+          throw new TronergyError('REDIRECTED', 'The answer was a redirect, and the SDK does not follow it. Check baseUrl', response.status)
+        }
         const retry = response.status === 429 || (response.status >= 500 && isRepeatable(request))
         if (!retry || lastAttempt) return response
         await response.body?.cancel()
         await sleep(retryDelayMs(response, attempt))
       } catch (error) {
-        if (lastAttempt || request.signal.aborted || !isRepeatable(request)) throw error
+        if (error instanceof TronergyError || lastAttempt || request.signal.aborted || !isRepeatable(request)) throw error
         await sleep(retryDelayMs(undefined, attempt))
       }
     }
