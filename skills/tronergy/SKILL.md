@@ -20,7 +20,7 @@ curl -fsS "https://apiv2.tronergy.io/api/relayer_tron/public/rate?energy=65000"
 - For the full price of a transfer that Tronergy relays, read `usdtTransfer` in https://apiv2.tronergy.io/api/relayer_tron/public/price-feed.
 - If the request fails, say so. Never present an example or an old answer as a live price.
 
-In a client that supports MCP, connect https://docs.tronergy.io/mcp. Its tools `get_energy_price` and `estimate_usdt_transfer` are read-only and need no key. Setup: https://docs.tronergy.io/docs/guides/mcp.md
+In a client that supports MCP, connect https://docs.tronergy.io/mcp. Its tools `get_energy_price`, `estimate_usdt_transfer` and `get_price_history` need no key and place no order. With the user's API key as the header `x-api-key` in the settings of the client, never in the chat, it also has tools for the account. `rent_energy` and `submit_signed_transaction` spend real TRX: show the price and ask the user first. https://docs.tronergy.io/mcp/read-only has only tools that read. Setup: https://docs.tronergy.io/docs/guides/mcp.md
 
 ## Build an integration
 

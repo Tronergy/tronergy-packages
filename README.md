@@ -12,6 +12,10 @@ curl "https://apiv2.tronergy.io/api/relayer_tron/public/rate?energy=65000"
 
 This is free and places no order. `priceTrx` is the price of renting 65,000 energy for one hour at `quotedAt`. Bandwidth and address activation are not included. With a key you can ask for the [full estimate](https://docs.tronergy.io/docs/api/estimate) before you add any TRX.
 
+## Use it from an AI assistant
+
+Connect Claude, Cursor, VS Code or another MCP client to `https://docs.tronergy.io/mcp`. Without a key the assistant reads live prices and prepares an energy order that you pay from your own wallet. With your API key in the header `x-api-key` it can also rent energy, prepare USDT transfers for you to sign and relay them, and read your account. The two tools that spend your balance need a maximum price from you, and no tool accepts a private key. `https://docs.tronergy.io/mcp/read-only` can only read. Setup and all tools: [MCP guide](https://docs.tronergy.io/docs/guides/mcp).
+
 ## Install
 
 | For | Command |
