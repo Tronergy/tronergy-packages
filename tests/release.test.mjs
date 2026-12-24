@@ -17,16 +17,33 @@ for (const [name, read] of Object.entries(versions)) {
 const texts = files.split('\n').filter((file) => /\.(md|py|php|ts|mjs|json|yaml)$/.test(file) && !/lock\.json$|^tests\/|^PUBLISHING\.md$/.test(file))
   .map((file) => [file, readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')])
 
-test('install commands name the current versions, and a registry name only where it is ours', () => {
-  const links = texts.flatMap(([file, text]) => [...text.matchAll(/releases\/download\/(\w+)-v([\d.]+\d)(?:\/\S*?-(\d+\.\d+\.\d+)[-.])?/g)].map((link) => [file, ...link]))
-  assert.ok(links.length >= 5)
-  for (const [file, , name, tag, inFile] of links) {
-    const [version] = versions[name]()
-    assert.deepEqual([tag, inFile ?? version], [version, version], file)
+/** The registry command of each package, as customers type it. */
+const COMMANDS = {
+  js: 'npm install tronergy',
+  python: 'pip install tronergy',
+  langchain: 'pip install langchain-tronergy',
+  php: 'composer require tronergy/tronergy-php',
+  n8n: 'npm install --omit=peer --ignore-scripts n8n-nodes-tronergy',
+}
+const FOLDERS = { js: 'js', python: 'python', langchain: 'langchain-tronergy', php: 'php', n8n: 'n8n-nodes-tronergy' }
+
+test('the README of each package and the main README have the same install command', () => {
+  assert.deepEqual(Object.keys(COMMANDS).sort(), Object.keys(versions).sort())
+  const text = (file) => texts.find(([name]) => name === file)[1]
+  for (const [name, command] of Object.entries(COMMANDS)) {
+    assert.ok(text(`packages/${FOLDERS[name]}/README.md`).split('\n').includes(command), name)
+    assert.ok(text('README.md').includes(`\`${command}\``), name)
   }
+})
+
+test('texts install only packages that are ours, and links name the current version', () => {
+  const ours = new Set(Object.values(COMMANDS).map((command) => command.split(' ').at(-1)))
   for (const [file, text] of texts) {
-    const withoutNpm = text.replaceAll(/npm install tronergy(?![\w@/-])/g, '')
-    assert.doesNotMatch(withoutNpm, /(npm (i|install|add)|yarn add|pnpm add|pip3? install|uv (add|pip install)) (@tronergy|tronergy)/, file)
+    for (const [, name] of text.matchAll(/(?:npm (?:i|install|add)|yarn add|pnpm add|pip3? install|uv (?:add|pip install)|composer require)(?: -\S+)* (@?[\w./-]*tronergy[\w/-]*)/g)) {
+      assert.ok(ours.has(name), `${file}: ${name}`)
+    }
+    for (const [, name, version] of text.matchAll(/releases\/download\/(\w+)-v([\d.]+\d)/g)) assert.equal(version, versions[name]()[0], file)
+    assert.doesNotMatch(text, /not on (npm|PyPI|Packagist)|it is not ours/, file)
   }
 })
 

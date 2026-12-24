@@ -4,7 +4,7 @@ import { after, afterEach, before, beforeEach, describe, test } from 'node:test'
 import { TronWeb } from '../packages/js/node_modules/tronweb/lib/esm/index.js'
 import { checkAnswer } from '../scripts/spec.mjs'
 import { FAILING_ADDRESS, startMockApi } from './mock-api.mjs'
-import { DELAYED_ADDRESS, NOTICE, PAY_TO, WRONG_AMOUNT_ADDRESS } from './mock-energy-shop.mjs'
+import { DELAYED_ADDRESS, NEW_ADDRESS, NOTICE, PAY_TO, WRONG_AMOUNT_ADDRESS } from './mock-energy-shop.mjs'
 import { buyEnergy } from '../examples/agent-energy/keyless-energy.ts'
 
 const RECIPIENT = 'TJRabPrwbZy45sbavfcjinPJC18kjpRTv8'
@@ -52,7 +52,9 @@ describe('requests', () => {
     assert.deepEqual([offer.body.payTo, offer.body.minEnergy, offer.body.maxEnergy, offer.body.tiers.length], [PAY_TO, 65_000, 131_000, 2])
     assert.deepEqual([price.body.amountTrx, price.body.maxAmountTrx], ['2.030000', '2.079999'])
     assert.deepEqual([quote.body.energyAmount, quote.body.amountTrx, quote.body.breakdown.energySun], [65_000, '2.028500', '2028500'])
-    for (const answer of [offer, price, quote, await shop('/unknown')]) {
+    const forNewAddress = await shop('/quote', { recipient: NEW_ADDRESS, transfers: 1 })
+    assert.deepEqual([forNewAddress.body.amountTrx, forNewAddress.body.breakdown.activationSun], ['3.128500', '1100000'])
+    for (const answer of [offer, price, quote, forNewAddress, await shop('/unknown')]) {
       assert.equal(answer.body.standIn, NOTICE)
       assert.equal(answer.headers.get('access-control-allow-origin'), '*')
     }

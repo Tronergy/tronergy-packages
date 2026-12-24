@@ -55,7 +55,7 @@ final class Tronergy
         private readonly int $maxRetries = 2,
     ) {
         $this->http = new Client(['timeout' => $timeoutSeconds, 'allow_redirects' => false]);
-        $this->configuration = (new Configuration())->setHost($baseUrl)->setUserAgent('tronergy-php/1.0.0');
+        $this->configuration = (new Configuration())->setHost($baseUrl)->setUserAgent('tronergy-php/1.0.1');
         if ($apiKey !== null) {
             $this->configuration->setApiKey('x-api-key', $apiKey);
         }

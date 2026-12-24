@@ -11,6 +11,7 @@ use Tronergy\Generated\Api\BatchesApi;
 use Tronergy\Generated\Api\OperationsApi;
 use Tronergy\Generated\Api\RelaysApi;
 use Tronergy\Generated\Api\WebhooksApi;
+use Tronergy\Generated\ApiException;
 use Tronergy\Generated\Model\CreateWebhookEndpointRequest;
 use Tronergy\Tronergy;
 use Tronergy\TronergyException;
@@ -24,6 +25,8 @@ final class TronergyTest extends TestCase
     private const FAILING_ADDRESS = 'TAbVPKWCJpKZXJA9PHTYoFTimVXNpHZWu3';
 
     private Tronergy $client;
+    /** @var resource|null */
+    private static $badServer = null;
 
     protected function setUp(): void
     {
@@ -125,6 +128,54 @@ final class TronergyTest extends TestCase
         self::assertSame('NETWORK_ERROR', self::failure(static fn () => $client->balance())->errorCode);
     }
 
+    #[DataProvider('redirects')]
+    public function testARedirectNeverGetsTheKeyOrTheOrder(int $status): void
+    {
+        [$url, $log] = self::badServer();
+        $client = new Tronergy(self::KEY, "{$url}/{$status}");
+        foreach ([fn () => $client->balance(), fn () => $client->rentEnergy(self::SENDER, 65_000)] as $call) {
+            $error = self::failure($call);
+            self::assertSame(["HTTP_{$status}", $status], [$error->errorCode, $error->status]);
+        }
+        $requests = file($log);
+        self::assertCount(2, $requests);
+        self::assertNotContains("/stolen\n", $requests);
+    }
+
+    /** @return list<array{int}> */
+    public static function redirects(): array
+    {
+        return [[301], [302], [303], [307], [308]];
+    }
+
+    #[DataProvider('slowAnswers')]
+    public function testTheTimeoutLimitsTheWholeRequest(string $kind): void
+    {
+        $client = new Tronergy(self::KEY, self::badServer()[0] . "/{$kind}", 0.3, 0);
+        $calls = [
+            fn () => $client->balance(),
+            fn () => $client->rentEnergy(self::SENDER, 65_000),
+        ];
+        foreach ($calls as $call) {
+            $started = microtime(true);
+            self::assertSame('NETWORK_ERROR', self::failure($call)->errorCode);
+            self::assertLessThan(2, microtime(true) - $started);
+        }
+        $started = microtime(true);
+        try {
+            (new OperationsApi($client->http, $client->configuration))->listOperations();
+            self::fail('The generated class has no time limit');
+        } catch (ApiException) {
+            self::assertLessThan(2, microtime(true) - $started);
+        }
+    }
+
+    /** @return list<array{string}> */
+    public static function slowAnswers(): array
+    {
+        return [['hang'], ['body']];
+    }
+
     public function testTooSmallARental(): void
     {
         $error = self::failure(fn () => $this->client->rentEnergy(self::SENDER, 100));
@@ -192,6 +243,35 @@ final class TronergyTest extends TestCase
         self::assertFalse(Webhook::verify($body, $timestamp, $signature, 'old', $now + 400));
         self::assertFalse(Webhook::verify($body, $timestamp, 'v1=zz', 'old', $now));
         self::assertFalse(Webhook::verify($body, null, $signature, 'old', $now));
+    }
+
+    public static function tearDownAfterClass(): void
+    {
+        if (self::$badServer !== null) {
+            proc_terminate(self::$badServer);
+        }
+    }
+
+    /** @return array{string, string} the address of bad-server.php and the empty file it logs to */
+    private static function badServer(): array
+    {
+        $log = sys_get_temp_dir() . '/bad-server.log';
+        if (self::$badServer === null) {
+            self::$badServer = proc_open(
+                ['php', '-S', '127.0.0.1:4999', __DIR__ . '/bad-server.php'],
+                [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']],
+                $pipes,
+                null,
+                [...getenv(), 'REQUEST_LOG' => $log, 'PHP_CLI_SERVER_WORKERS' => '8'],
+            ) ?: null;
+            for ($waited = 0; !@fsockopen('127.0.0.1', 4999); $waited++) {
+                self::assertLessThan(100, $waited, 'bad-server.php did not start');
+                usleep(50_000);
+            }
+        }
+        file_put_contents($log, '');
+
+        return ['http://127.0.0.1:4999', $log];
     }
 
     private static function mock(): string

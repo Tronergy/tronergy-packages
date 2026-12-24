@@ -1,10 +1,10 @@
-// npm run release js|python|php|n8n
+// npm run release js|python|php|n8n|langchain
 // Pushes a version tag, and .github/workflows/release.yml builds the files and puts them in a GitHub release.
 // It never publishes to npm, PyPI or Packagist.
 //
 // npm run release php-packagist
-// For later, see PUBLISHING.md: copies packages/php to its own repository, because Packagist reads composer.json from
-// the root of a repository.
+// Publishes the PHP package: copies packages/php to its own repository, because Packagist reads composer.json from the
+// root of a repository. See PUBLISHING.md.
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 
@@ -22,9 +22,21 @@ export const versions = {
     /^version = "([^"]+)"/m.exec(read('packages/python/pyproject.toml'))?.[1],
     /tronergy-python\/([\d.]+)/.exec(read('packages/python/src/tronergy/client.py'))?.[1],
     /^__version__ = "([^"]+)"/m.exec(read('packages/python/src/tronergy/__init__.py'))?.[1],
+    /^## (\S+)/m.exec(read('packages/python/CHANGELOG.md'))?.[1],
   ],
-  n8n: () => [JSON.parse(read('packages/n8n-nodes-tronergy/package.json')).version],
-  php: () => [/tronergy-php\/([\d.]+)/.exec(read('packages/php/src/Tronergy.php'))?.[1]],
+  langchain: () => [
+    /^version = "([^"]+)"/m.exec(read('packages/langchain-tronergy/pyproject.toml'))?.[1],
+    /langchain-tronergy\/([\d.]+)/.exec(read('packages/langchain-tronergy/src/langchain_tronergy/__init__.py'))?.[1],
+    /^## (\S+)/m.exec(read('packages/langchain-tronergy/CHANGELOG.md'))?.[1],
+  ],
+  n8n: () => [
+    JSON.parse(read('packages/n8n-nodes-tronergy/package.json')).version,
+    JSON.parse(read('packages/n8n-nodes-tronergy/package-lock.json')).version,
+  ],
+  php: () => [
+    /tronergy-php\/([\d.]+)/.exec(read('packages/php/src/Tronergy.php'))?.[1],
+    /^## (\S+)/m.exec(read('packages/php/CHANGELOG.md'))?.[1],
+  ],
 }
 
 function release(target) {

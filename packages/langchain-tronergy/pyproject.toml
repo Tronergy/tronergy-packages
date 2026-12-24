@@ -1,0 +1,34 @@
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "langchain-tronergy"
+version = "0.1.0"
+description = "LangChain tools that compare the energy cost of a USDT transfer on TRON: burning TRX or renting energy from Tronergy. Read-only, no API key."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Tronergy" }]
+requires-python = ">=3.10"
+keywords = ["langchain", "tron", "trc20", "usdt", "tron-energy", "agent-tools"]
+classifiers = [
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Typing :: Typed",
+]
+dependencies = ["certifi>=2024.7.4", "langchain-core>=0.3,<2"]
+
+[project.urls]
+Homepage = "https://tronergy.io"
+Documentation = "https://docs.tronergy.io"
+Source = "https://github.com/Tronergy/tronergy-packages/tree/main/packages/langchain-tronergy"
+Issues = "https://github.com/Tronergy/tronergy-packages/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/langchain_tronergy"]
+
+# Without this uv keeps a cached build when only the source changes, and tests run old code.
+[tool.uv]
+cache-keys = [{ file = "pyproject.toml" }, { file = "README.md" }, { file = "src/**/*.py" }]

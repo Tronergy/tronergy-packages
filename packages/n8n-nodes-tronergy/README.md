@@ -8,19 +8,19 @@ This node never asks for a private key. It rents energy to an address you choose
 
 ## Install
 
-The node is not in n8n's list of community nodes yet, so you can not install it from **Settings > Community nodes**. It works only in an n8n that you host yourself, not in n8n Cloud.
+The node works only in an n8n that you host yourself, not in n8n Cloud. n8n has not verified it yet, so with its default settings n8n does not install it from **Settings > Community nodes**.
 
 Open a shell where n8n runs, for example with `docker exec -it n8n sh`, and run:
 
 ```sh
 mkdir -p ~/.n8n/nodes
 cd ~/.n8n/nodes
-npm install --omit=peer --ignore-scripts https://github.com/Tronergy/tronergy-packages/releases/download/n8n-v1.0.0/tronergy-n8n-nodes-tronergy-1.0.0.tgz
+npm install --omit=peer --ignore-scripts n8n-nodes-tronergy
 ```
 
 Then restart n8n and search for **Tronergy** in the node panel. In Docker, keep `/home/node/.n8n` on a volume, or the node is gone when the container is replaced.
 
-The package is not on npm yet. If you find `@tronergy/n8n-nodes-tronergy` there, it is not ours, so do not install it by that name.
+Version 1.0.0, a file on GitHub, was called `@tronergy/n8n-nodes-tronergy`. n8n saves that name in your workflows. If you used it, run `npm uninstall @tronergy/n8n-nodes-tronergy` in the same folder and add the Tronergy nodes to your workflows again. Version 1.0.1 changed only the name and the way to install it.
 
 ## Operations
 

@@ -88,6 +88,8 @@ In rare cases a `completed` operation becomes `voided` later, because the blockc
 
 ## Buy energy without an account (beta)
 
+The code below needs version 2.1.0 or newer. Version 2.0 sends no idempotency key and has no `price` and no `reportPayment`: `npm view tronergy version` shows what npm has now.
+
 `checkout` needs no API key. You create an order, pay it in TRX from your own wallet, and the energy goes to the recipient. This part is new and can change.
 
 ```js

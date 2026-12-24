@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tronergy"
-version = "1.0.0"
+version = "1.0.1"
 description = "TRON energy API client: rent energy before a USDT (TRC-20) transfer, or send USDT from a wallet that holds no TRX. Official Tronergy SDK."
 readme = "README.md"
 license = "MIT"
@@ -38,4 +38,8 @@ Issues = "https://github.com/Tronergy/tronergy-packages/issues"
 packages = ["src/tronergy"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "examples", "README.md", "LICENSE"]
+include = ["src", "examples", "README.md", "CHANGELOG.md", "LICENSE"]
+
+# Without this uv keeps a cached build when only the source changes, and tests run old code.
+[tool.uv]
+cache-keys = [{ file = "pyproject.toml" }, { file = "README.md" }, { file = "src/**/*.py" }]

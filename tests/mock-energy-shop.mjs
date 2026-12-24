@@ -13,10 +13,13 @@ export const PAY_TO = 'TNotReaLDoNotPayThisStandin1111111'
 // Test wallets only, see testWallet in mock-api.mjs.
 export const DELAYED_ADDRESS = 'TFSKZ2g1YSvcZPKirGjN8m3xEus47MpCta'
 export const WRONG_AMOUNT_ADDRESS = 'THCoAJw6ZygeE378kzL8LfhF5bZaHxKrp4'
+// Stands for an address that was never used on TRON: quotes and orders for it include its activation. Nobody has a key for it.
+export const NEW_ADDRESS = 'TAptagNEe1vzTqtYLXtvh1p9SRR65G2KEj'
 
 const MIN_ENERGY = 65_000
 const MAX_ENERGY = 131_000
 const EXAMPLE_PRICE_SUN = 2_028_500 // for MIN_ENERGY
+const EXAMPLE_ACTIVATION_SUN = 1_100_000
 const PRICE_STEP_SUN = 10_000
 const ORDER_SECONDS = 900
 const LATE_GRACE_SECONDS = 120
@@ -81,8 +84,9 @@ export function createEnergyShop({ failingAddress }) {
   let script
   const now = () => Date.now() + clockOffset
   const exampleSun = (energy) => Math.ceil((energy * priceSun) / MIN_ENERGY)
-  const roundedSun = (energy) => Math.ceil(exampleSun(energy) / PRICE_STEP_SUN) * PRICE_STEP_SUN
-  const breakdown = (energy) => ({ energySun: String(exampleSun(energy)), activationSun: '0', bandwidthSun: '0' })
+  const activationSun = (recipient) => (recipient === NEW_ADDRESS ? EXAMPLE_ACTIVATION_SUN : 0)
+  const roundedSun = (energy, recipient) => Math.ceil((exampleSun(energy) + activationSun(recipient)) / PRICE_STEP_SUN) * PRICE_STEP_SUN
+  const breakdown = (energy, recipient) => ({ energySun: String(exampleSun(energy)), activationSun: String(activationSun(recipient)), bandwidthSun: '0' })
 
   // What each read shows: 'unseen', 'seen' (in a block, not accepted yet) or a payment status, with the reason of a refund.
   function stepsOf({ order, second, late }) {
@@ -179,11 +183,11 @@ export function createEnergyShop({ failingAddress }) {
     checkEnergy(energy)
     const usedAmounts = new Set([...orders.values()].map((order) => order.amountSun))
     let amountSun
-    do amountSun = roundedSun(energy) + randomInt(1, PRICE_STEP_SUN)
+    do amountSun = roundedSun(energy, recipient) + randomInt(1, PRICE_STEP_SUN)
     while (usedAmounts.has(amountSun))
     const id = randomUUID()
     const token = createHmac('sha256', secret).update(key?.toLowerCase() ?? id).digest('base64url')
-    const order = { id, token, recipient, energy, amountSun, breakdown: breakdown(energy), expiresAt: now() + ORDER_SECONDS * 1000, reported: null, reports: 0, payment: null, scriptedReads: 0 }
+    const order = { id, token, recipient, energy, amountSun, breakdown: breakdown(energy, recipient), expiresAt: now() + ORDER_SECONDS * 1000, reported: null, reports: 0, payment: null, scriptedReads: 0 }
     orders.set(id, order)
     if (key) ordersByKey.set(key.toLowerCase(), order)
     return { status: 201, body: { ok: true, order: view(order), accessToken: token } }
@@ -276,7 +280,7 @@ export function createEnergyShop({ failingAddress }) {
     const { recipient, energy } = readRequest(body)
     checkEnergy(energy)
     checkRecipient(recipient)
-    return { ok: true, energyAmount: energy, amountTrx: trx(exampleSun(energy)), breakdown: breakdown(energy) }
+    return { ok: true, energyAmount: energy, amountTrx: trx(exampleSun(energy) + activationSun(recipient)), breakdown: breakdown(energy, recipient) }
   }
 
   function route(method, url, body) {

@@ -14,10 +14,8 @@ Your user's private key never goes to Tronergy. You sign locally and send only t
 ## Install
 
 ```sh
-pip install https://github.com/Tronergy/tronergy-packages/releases/download/python-v1.0.0/tronergy-1.0.0-py3-none-any.whl
+pip install tronergy
 ```
-
-The package is not on PyPI yet. If you find `tronergy` there, it is not ours, so do not install it by that name.
 
 Needs Python 3.9 or newer.
 
@@ -52,7 +50,7 @@ operation = tronergy.wait_for_operation(relay.operation_id)
 print(operation.status, operation.tx_hash)
 ```
 
-Complete script: [examples/send_usdt.py](examples/send_usdt.py)
+Complete script: [examples/send_usdt.py](https://github.com/Tronergy/tronergy-packages/blob/main/packages/python/examples/send_usdt.py)
 
 ## Rent energy before a payout
 
@@ -74,13 +72,15 @@ if operation.status != "completed":
 - An idempotency key you use again returns the first rental, still `completed`, even when its energy is used or its hour is over. Check the energy on the address before you send.
 - Decide what happens if the energy does not arrive in time: stop the payout, or continue and burn TRX.
 
-Complete payout script that does all of this: [examples/payout/payout.py](examples/payout/payout.py)
+Complete payout script that does all of this: [examples/payout/payout.py](https://github.com/Tronergy/tronergy-packages/blob/main/packages/python/examples/payout/payout.py)
 
 ## Errors and retries
 
 Every failed call raises a `TronergyError`. Match on its `code`, for example `INSUFFICIENT_BALANCE`. The text can change.
 
 The SDK retries on its own after a network error, a 429 or a 5xx answer. Each order carries an idempotency key, so a retry never pays twice. To be safe after a crash of your own program, save a UUID with the order and pass it as `idempotency_key`: the same key always returns the first order.
+
+A request that has no complete answer after 30 seconds counts as a network error. Change the limit with `Tronergy(api_key, timeout=10)`.
 
 ## Webhooks
 

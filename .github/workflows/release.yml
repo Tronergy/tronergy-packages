@@ -1,10 +1,10 @@
-# Started by `npm run release js|python|php|n8n`, which pushes a version tag. Puts the built files in a GitHub release.
+# Started by `npm run release js|python|php|n8n|langchain`, which pushes a version tag. Puts the built files in a GitHub release.
 # It has no access to npm, PyPI or Packagist.
 name: Release on GitHub
 
 on:
   push:
-    tags: ['js-v*', 'python-v*', 'php-v*', 'n8n-v*']
+    tags: ['js-v*', 'python-v*', 'php-v*', 'n8n-v*', 'langchain-v*']
 
 permissions:
   contents: write

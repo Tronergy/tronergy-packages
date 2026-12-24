@@ -14,13 +14,8 @@ Your user's private key never goes to Tronergy. You sign locally and send only t
 ## Install
 
 ```sh
-composer config repositories.tronergy composer https://github.com/Tronergy/tronergy-packages/releases/download/php-v1.0.0
-composer require tronergy/tronergy-php:^1.0
+composer require tronergy/tronergy-php
 ```
-
-The first command tells Composer to take this package from our GitHub release. Run both in the folder of your project.
-
-The package is not on Packagist yet. If you find `tronergy/tronergy-php` there, it is not ours, so do not install it by that name.
 
 Needs PHP 8.1 or newer.
 
