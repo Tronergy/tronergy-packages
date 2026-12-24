@@ -1,0 +1,10 @@
+case,last_order,missing_energy,extra_trx,other_provider_trx
+Wallet has enough energy,none,0,0,
+Small gap,none,10000,0,
+Small gap and a paid extra transaction,none,10000,0.345,
+Recipient holds USDT,none,65000,0,
+Recipient holds no USDT,none,131000,0,
+Another provider costs less,none,65000,0,1.7
+Another provider rejected the order,rejected,65000,0,
+The last order timed out,unknown,65000,0,
+The last order was delivered,delivered,65000,0,

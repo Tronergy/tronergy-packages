@@ -40,6 +40,7 @@ This is free and places no order. `priceTrx` is the price of renting 65,000 ener
 | [packages/php](packages/php) | PHP SDK, with a [payout recipe](packages/php/examples/payout/payout.php) |
 | [packages/n8n-nodes-tronergy](packages/n8n-nodes-tronergy) | n8n node |
 | [n8n-template](n8n-template) | n8n workflow that sends a Telegram alert when the price drops, with its listing text |
+| [examples/compare-energy-cost](examples/compare-energy-cost) | Offline comparison: rent energy, burn TRX or use another provider. No API key |
 | [postman](postman) | Postman collection, to import as a file |
 
 ## Change the API file

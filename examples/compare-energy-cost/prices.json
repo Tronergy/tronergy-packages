@@ -1,0 +1,36 @@
+{
+  "readAt": "2026-12-24T12:32:45.304Z",
+  "burnSun": 100,
+  "quotes": {
+    "10000": {
+      "ok": true,
+      "currency": "TRX",
+      "energy": 10000,
+      "billedEnergy": 32000,
+      "priceTrx": "0.886000",
+      "priceSun": "886000",
+      "sunPerEnergy": 27.6875,
+      "quotedAt": "2026-12-24T12:33:11.645Z"
+    },
+    "65000": {
+      "ok": true,
+      "currency": "TRX",
+      "energy": 65000,
+      "billedEnergy": 65000,
+      "priceTrx": "1.810000",
+      "priceSun": "1810000",
+      "sunPerEnergy": 27.8462,
+      "quotedAt": "2026-12-24T12:32:45.187Z"
+    },
+    "131000": {
+      "ok": true,
+      "currency": "TRX",
+      "energy": 131000,
+      "billedEnergy": 131000,
+      "priceTrx": "3.658000",
+      "priceSun": "3658000",
+      "sunPerEnergy": 27.9237,
+      "quotedAt": "2026-12-24T12:32:45.304Z"
+    }
+  }
+}
