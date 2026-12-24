@@ -21,6 +21,15 @@ This is free and places no order. `priceTrx` is the price of renting 65,000 ener
 
 **These packages are not on npm, PyPI or Packagist yet.** Install them only from the links above. A package called `tronergy` or `@tronergy/...` in one of those registries is not ours. The one exception is `tronergy-node-sdk` on npm, our old package. It calls an old API, so do not use it for new work.
 
+## Guides
+
+- [Add Tronergy as a second energy provider](https://docs.tronergy.io/docs/guides/second-provider): keep your current provider and never pay twice for the same energy.
+- [Rent energy before each payout](https://docs.tronergy.io/docs/guides/payouts): for a server that already sends USDT.
+- [Add USDT sends without TRX to your wallet](https://docs.tronergy.io/docs/guides/wallet-integration): what runs in the app, on your server and at Tronergy.
+- [Test your code on your own computer](https://docs.tronergy.io/docs/guides/test-on-your-computer): uses the stand-in from this repository and spends no TRX.
+- [Before you go live](https://docs.tronergy.io/docs/guides/before-you-go-live): live delivery results, a checklist and the limits.
+- [Instructions for coding assistants](https://docs.tronergy.io/skill.md)
+
 ## What is here
 
 | Folder | What it is |
