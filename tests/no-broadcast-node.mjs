@@ -1,14 +1,15 @@
 // Passes requests on to a real TRON node, except the broadcast: that one is logged and answered here.
 // The state that depends on a broadcast or a rental is played here too, because neither reaches the network.
 //   GET  /__broadcasts   what would have been sent since the last read
-//   POST /__state {energy, outcome, aheadMs}
+//   POST /__state {energy, outcome, aheadMs, broadcastAnswer}
 //        energy: what every address has. outcome: SUCCESS or FAILED once broadcast transfers are final, else null.
 //        aheadMs: how far the clock of the final blocks runs ahead
+//        broadcastAnswer: "lost" closes the connection after the broadcast arrived, "slowEnd" ends the answer 50 ms late
 import { createServer } from 'node:http'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 const UPSTREAM = process.env.TRON_UPSTREAM ?? 'https://api.trongrid.io'
-const START = { energy: 65_000, outcome: null, aheadMs: 0 }
+const START = { energy: 65_000, outcome: null, aheadMs: 0, broadcastAnswer: null }
 let broadcasts = []
 let state = START
 const sent = new Set()
@@ -42,6 +43,13 @@ createServer(async (request, response) => {
     const transaction = JSON.parse(body)
     sent.add(transaction.txID)
     broadcasts.push(transaction)
+    if (state.broadcastAnswer === 'lost') return request.socket.destroy()
+    if (state.broadcastAnswer === 'slowEnd') {
+      response.writeHead(200, { 'content-type': 'application/json' })
+      response.write(JSON.stringify({ result: true, txid: transaction.txID }))
+      await sleep(50)
+      return response.end()
+    }
     return reply({ result: true, txid: transaction.txID })
   }
   const ask = () =>
