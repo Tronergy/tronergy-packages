@@ -34,6 +34,9 @@ after(() => server?.close())
 function installCommand(name) {
   const readme = readFileSync(new URL(`../packages/${FOLDERS[name]}/README.md`, import.meta.url), 'utf8')
   const command = /## Install\n[\s\S]*?```sh\n([\s\S]*?)```/.exec(readme)[1]
+  if (name === 'js' && command.trim() === 'npm install tronergy') {
+    return published ? command : `npm install ${releases}/js-v${versions.js()[0]}/tronergy-${versions.js()[0]}.tgz`
+  }
   assert.ok(command.includes(`${GITHUB}/${name}-v${versions[name]()[0]}`))
   return command.replaceAll(GITHUB, releases)
 }

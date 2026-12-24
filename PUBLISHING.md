@@ -1,12 +1,12 @@
 # Publishing
 
-The packages are released as files on GitHub. They are not on npm, PyPI or Packagist yet.
+All packages are released as files on GitHub. The JavaScript package is also on npm as `tronergy`, since 24 December 2026. The others are not in a registry yet.
 
 ## Release on GitHub
 
 | Package | Command | Release |
 | --- | --- | --- |
-| JavaScript | `npm run release js` | `js-v1.0.0` |
+| JavaScript | `npm run release js` | `js-v1.0.1` |
 | Python | `npm run release python` | `python-v1.0.0` |
 | PHP | `npm run release php` | `php-v1.0.0` |
 | n8n node | `npm run release n8n` | `n8n-v1.0.0` |
@@ -17,11 +17,11 @@ Before every release: `npm run check`. For a new version, change it in the place
 
 ## Later: publish to the registries
 
-Until this is done, texts for customers use only the links to our GitHub releases, never a package name on its own. First do the one-time setup below, then release on GitHub, then:
+Until this is done for a package, texts for customers use only the links to our GitHub releases, never a package name on its own. First do the one-time setup below, then release on GitHub, then:
 
 | Registry | Command |
 | --- | --- |
-| npm, `tronergy` | `gh workflow run publish.yml --ref js-v1.0.0` |
+| npm, `tronergy` | `gh workflow run publish.yml --ref js-v1.0.1` |
 | PyPI, `tronergy` | `gh workflow run publish.yml --ref python-v1.0.0` |
 | npm, `@tronergy/n8n-nodes-tronergy` | `gh workflow run publish.yml --ref n8n-v1.0.0` |
 | Packagist, `tronergy/tronergy-php` | `npm run release php-packagist` |
