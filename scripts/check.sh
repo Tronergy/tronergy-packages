@@ -34,6 +34,15 @@ uv run -q --isolated --no-project -p 3.12 --with ./packages/python --with mypy==
   mypy --strict --follow-imports=silent packages/python/src/tronergy/client.py
 uvx -q ruff@0.14.10 check packages/python tests/test_python.py
 
+echo '== LangChain, with the oldest and the newest langchain-core'
+for versions in '3.10 langchain-core==0.3.0' '3.14 langchain-core'; do
+  uv run -q --isolated --no-project --refresh-package langchain-tronergy -p "${versions%% *}" --with ./packages/langchain-tronergy \
+    --with "${versions#* }" --with pytest==8.4.2 pytest -q -p no:cacheprovider packages/langchain-tronergy/tests
+done
+uv run -q --isolated --no-project -p 3.12 --with ./packages/langchain-tronergy --with mypy==1.19.0 \
+  mypy --strict packages/langchain-tronergy/src
+uvx -q ruff@0.14.10 check packages/langchain-tronergy
+
 echo '== PHP'
 docker build -q -t tronergy-php-test tests/php > /dev/null
 docker run --rm -v "$PWD:/work" -w /work/tests/php -e MOCK_API=http://host.docker.internal:4010/api \
@@ -41,7 +50,7 @@ docker run --rm -v "$PWD:/work" -w /work/tests/php -e MOCK_API=http://host.docke
     rm -rf vendor/tronergy && composer install -q --no-interaction
     vendor/bin/phpunit --colors=never TronergyTest.php
     vendor/bin/phpstan analyse --no-progress --memory-limit=1G --error-format=raw
-    COMPOSER_ROOT_VERSION=1.0.0 composer validate --strict -d ../../packages/php'
+    COMPOSER_ROOT_VERSION=1.0.1 composer validate --strict -d ../../packages/php'
 
 echo '== Cost comparison example'
 node --test tests/compare-energy-cost.test.mjs

@@ -1,6 +1,6 @@
 # Tronergy: TRON energy API and SDKs for USDT (TRC-20) transfers
 
-Rent TRON energy before a USDT payout, or send USDT from a wallet that holds no TRX. Official SDKs for JavaScript, Python, PHP and n8n, the [OpenAPI file](openapi/openapi.json) and a [Postman collection](postman/tronergy.postman_collection.json). Documentation: https://docs.tronergy.io
+Rent TRON energy before a USDT payout, or send USDT from a wallet that holds no TRX. Official SDKs for JavaScript, Python and PHP, an n8n node, LangChain tools, the [OpenAPI file](openapi/openapi.json) and a [Postman collection](postman/tronergy.postman_collection.json). Documentation: https://docs.tronergy.io
 
 A USDT transfer burns about 6.4 TRX when the recipient holds USDT and about 13 TRX when it holds none. If your wallet already has 65,000 or 131,000 free energy, it burns nothing and you do not need us.
 
@@ -17,11 +17,12 @@ This is free and places no order. `priceTrx` is the price of renting 65,000 ener
 | For | Command |
 | --- | --- |
 | JavaScript, TypeScript | `npm install tronergy` |
-| Python | `pip install https://github.com/Tronergy/tronergy-packages/releases/download/python-v1.0.0/tronergy-1.0.0-py3-none-any.whl` |
-| PHP | `composer config repositories.tronergy composer https://github.com/Tronergy/tronergy-packages/releases/download/php-v1.0.0`<br>`composer require tronergy/tronergy-php:^1.0` |
-| n8n you host yourself | See [its README](packages/n8n-nodes-tronergy#install). The node is not in n8n's list of community nodes yet |
+| Python | `pip install tronergy` |
+| PHP | `composer require tronergy/tronergy-php` |
+| LangChain | `pip install langchain-tronergy` |
+| n8n you host yourself | `npm install --omit=peer --ignore-scripts n8n-nodes-tronergy` in `~/.n8n/nodes`, see [its README](packages/n8n-nodes-tronergy#install) |
 
-**Only the JavaScript package is in a registry: `tronergy` on npm.** The others are not on npm, PyPI or Packagist yet. Install them only from the links above. A package called `@tronergy/...` on npm, or `tronergy` on PyPI or Packagist, is not ours. `tronergy-node-sdk` on npm is our old package. It calls an old API, so do not use it for new work.
+`tronergy-node-sdk` on npm is our old package. It calls an old API, so do not use it for new work.
 
 ## Guides
 
@@ -40,6 +41,7 @@ This is free and places no order. `priceTrx` is the price of renting 65,000 ener
 | [packages/js](packages/js) | JavaScript and TypeScript SDK with a command line tool, `npx tronergy price` |
 | [packages/python](packages/python) | Python SDK, with a [payout recipe](packages/python/examples/payout/payout.py) |
 | [packages/php](packages/php) | PHP SDK, with a [payout recipe](packages/php/examples/payout/payout.php) |
+| [packages/langchain-tronergy](packages/langchain-tronergy) | LangChain tools that compare burning TRX with renting energy. They only read prices |
 | [packages/n8n-nodes-tronergy](packages/n8n-nodes-tronergy) | n8n node |
 | [n8n-template](n8n-template) | n8n workflow that sends a Telegram alert when the price drops, with its listing text |
 | [examples/compare-energy-cost](examples/compare-energy-cost) | Offline comparison: rent energy, burn TRX or use another provider. No API key |
@@ -62,7 +64,7 @@ Never edit `packages/js/src/generated`, `packages/python/src/tronergy/generated`
 - `tests/mock-energy-shop.mjs` adds the [energy orders without an account](https://docs.tronergy.io/docs/guides/energy-without-account) to that stand-in, with fixed example prices. `tests/keyless-energy.ts` is the code from that guide, unchanged. Copy it again when the guide changes.
 - `tests/no-broadcast-node.mjs` passes requests on to a TRON node but keeps every broadcast.
 - `packages/js/test` holds the tests of the JavaScript package. `tests/js-package.test.mjs` packs it and uses it with `import`, `require`, TypeScript and `npx`.
-- `tests/install.test.mjs` builds the release files and runs the install commands of the READMEs in clean containers.
+- `tests/install.test.mjs` builds the release files and runs the install commands of the READMEs with them in clean containers. With `INSTALL_FROM=registry` it runs the exact commands.
 - The public price endpoints are read live.
 
 ## Release

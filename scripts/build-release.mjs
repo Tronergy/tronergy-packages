@@ -1,5 +1,5 @@
-// node scripts/build-release.mjs js|python|php|n8n
-// Builds the files of one GitHub release into build/release/<name>. The READMEs link to them.
+// node scripts/build-release.mjs js|python|php|n8n|langchain
+// Builds the files of one GitHub release into build/release/<name>.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -19,6 +19,7 @@ const builders = {
     run('npm', ['pack', './packages/n8n-nodes-tronergy', '--ignore-scripts', '--pack-destination', out])
   },
   python: (out) => run('uv', ['build', '-q', '--wheel', 'packages/python', '--out-dir', out, '--no-create-gitignore']),
+  langchain: (out) => run('uv', ['build', '-q', '--wheel', 'packages/langchain-tronergy', '--out-dir', out, '--no-create-gitignore']),
   // Composer reads packages.json as a package repository with this one package in it.
   php: (out, version, releases) => {
     const file = `tronergy-php-${version}.zip`
