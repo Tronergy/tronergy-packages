@@ -1,5 +1,5 @@
 #!/bin/sh
-# Everything that must pass before a release. Needs Node 22.13+, Docker and uv. No API key, nothing is paid.
+# Everything that must pass before a release. Needs Node 22.18+, Docker and uv. No API key, nothing is paid.
 # Talks to the live public price endpoints and to a TRON node, but never broadcasts.
 set -eu
 cd "$(dirname "$0")/.."
@@ -18,6 +18,9 @@ echo '== TypeScript'
 npm --prefix packages/js run -s typecheck
 npm --prefix packages/js run -s build
 node --test tests/js.test.mjs
+
+echo '== Energy orders without an account, on the stand-in'
+node --no-warnings --test tests/energy-shop.test.mjs
 
 echo '== Python'
 for python in 3.9 3.14; do

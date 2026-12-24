@@ -1,11 +1,14 @@
 // A local stand-in for the API. It answers with the recorded answers in fixtures/ (or the examples in openapi.json
 // for answers that would cost money), rejects requests that openapi.json does not allow, and logs what it received.
-//   POST /__fail {status, times, retryAfter}   the next `times` requests fail
-//   GET  /__log                                every request since the last read
+//   POST /__fail {status, times, retryAfter, error}   the next `times` requests fail
+//   POST /__fail {times, noAnswer: true}              the next `times` requests do their work but get no answer
+//   GET  /__log                                       every request since the last read
+// The energy orders that need no account are in mock-energy-shop.mjs.
 import { createServer } from 'node:http'
 import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { checkRequestBody, operationFor, resolve } from '../scripts/spec.mjs'
+import { createEnergyShop, NOTICE } from './mock-energy-shop.mjs'
 
 export const TEST_KEY = 'omk_test0000.local'
 // Test wallets only. Anyone can derive these keys, so never send funds to them.
@@ -14,6 +17,13 @@ export const TEST_WALLET = testWallet('TJ3acYsMjtPQSAGBURpwKqWcx5DsemLsCQ', 'tro
 export const WALLET_WITHOUT_ENERGY = testWallet('TAbVPKWCJpKZXJA9PHTYoFTimVXNpHZWu3', 'tronergy-packages test sender without energy')
 export const FAILING_ADDRESS = WALLET_WITHOUT_ENERGY.address
 
+const parseJson = (text) => {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
+  }
+}
 const recorded = (name) => JSON.parse(readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), 'utf8'))
 const example = (operation, status) => resolve(operation.responses[status]).content['application/json'].example
 const FIXTURE_NAMES = {
@@ -35,6 +45,7 @@ const FIXTURE_NAMES = {
 export function startMockApi(port = 0) {
   const operationsByKey = new Map()
   const operationsById = new Map()
+  const energyShop = createEnergyShop({ failingAddress: FAILING_ADDRESS })
   let log = []
   let failure = { times: 0 }
 
@@ -90,11 +101,17 @@ export function startMockApi(port = 0) {
   const server = createServer(async (request, response) => {
     let text = ''
     for await (const chunk of request) text += chunk
-    const body = text ? JSON.parse(text) : undefined
+    const body = parseJson(text)
     const path = request.url.replace(/^\/api/, '')
+    const isShop = path.startsWith('/energy_shop/public/')
+    const shopHeaders = isShop ? { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type' } : {}
     const reply = (status, value, headers = {}) => {
-      response.writeHead(status, { 'content-type': 'application/json', ...headers })
-      response.end(JSON.stringify(value))
+      response.writeHead(status, { 'content-type': 'application/json', ...shopHeaders, ...headers })
+      response.end(JSON.stringify(isShop ? { ...value, standIn: NOTICE } : value))
+    }
+    if (isShop && request.method === 'OPTIONS') {
+      response.writeHead(204, shopHeaders)
+      return response.end()
     }
     if (path === '/__log') {
       reply(200, log)
@@ -102,14 +119,20 @@ export function startMockApi(port = 0) {
       return
     }
     if (path === '/__fail') {
-      failure = body
+      failure = body ?? { times: 0 }
       return reply(200, {})
     }
+    if (path === '/__clock') {
+      const moved = energyShop.forward(body?.forwardSeconds)
+      return reply(moved.status, moved.body)
+    }
     log.push({ method: request.method, path, body, userAgent: request.headers['user-agent'] })
-    if (failure.times > 0) {
-      failure.times -= 1
+    const failing = failure.times > 0
+    const noAnswer = failing && failure.noAnswer === true
+    if (failing) failure.times -= 1
+    if (failing && !noAnswer) {
       const headers = failure.retryAfter === undefined ? {} : { 'retry-after': String(failure.retryAfter) }
-      return reply(failure.status, { ok: false, error: 'TEST_FAILURE' }, headers)
+      return reply(failure.status, { ok: false, error: failure.error ?? 'TEST_FAILURE', message: 'Asked for with /__fail' }, headers)
     }
     const operation = operationFor(request.method, path)
     if (operation?.operationId === 'streamOperation' && request.headers['x-api-key'] === TEST_KEY) {
@@ -117,8 +140,8 @@ export function startMockApi(port = 0) {
       const event = (id, status) => `data: ${JSON.stringify({ id, payload: { operationId: 'x', status }, timestamp: 1 })}\n\n`
       return response.end(`:heartbeat\n\n${event('chain_relayers.operation.progressed', 'executing')}${event('chain_relayers.operation.completed', 'completed')}`)
     }
-    const result = answer({ method: request.method, path, headers: request.headers, body })
-    reply(result.status, result.body)
+    const result = isShop ? energyShop.answer({ method: request.method, path, body }) : answer({ method: request.method, path, headers: request.headers, body })
+    if (!noAnswer) reply(result.status, result.body)
   })
   return new Promise((done) => server.listen(port, () => done({ server, url: `http://127.0.0.1:${server.address().port}/api` })))
 }
@@ -126,4 +149,5 @@ export function startMockApi(port = 0) {
 if (process.argv[1] === new URL(import.meta.url).pathname) {
   const { url } = await startMockApi(Number(process.env.PORT ?? 4010))
   console.log(url)
+  console.log(NOTICE)
 }
