@@ -156,7 +156,7 @@ export const streamOperation = <ThrowOnError extends boolean = false>(options: O
 /**
  * Submit a batch
  *
- * Runs on TRON mainnet and spends real TRX. Up to 25 items by default. Each item becomes a normal operation. `sunswap_swap` cannot be batched. Limit: 10 per minute.
+ * Runs on TRON mainnet and spends real TRX. Up to 25 items. Each item becomes a normal operation. `sunswap_swap` cannot be batched. Limit: 10 per minute.
  */
 export const submitBatch = <ThrowOnError extends boolean = false>(options: Options<SubmitBatchData, ThrowOnError>): RequestResult<SubmitBatchResponses, SubmitBatchErrors, ThrowOnError> => (options.client ?? client).post<SubmitBatchResponses, SubmitBatchErrors, ThrowOnError>({
     security: [{ name: 'x-api-key', type: 'apiKey' }],

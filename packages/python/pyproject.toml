@@ -5,17 +5,19 @@ build-backend = "hatchling.build"
 [project]
 name = "tronergy"
 version = "1.0.0"
-description = "Official Tronergy SDK: rent TRON energy and send USDT (TRC-20) from wallets that hold no TRX."
+description = "TRON energy API client: rent energy before a USDT (TRC-20) transfer, or send USDT from a wallet that holds no TRX. Official Tronergy SDK."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Tronergy" }]
 requires-python = ">=3.9"
-keywords = ["tron", "trc20", "usdt", "tron-energy", "energy", "gasless", "sdk", "trx"]
+keywords = ["tron", "trc20", "usdt", "tron-energy", "energy-rental", "tron-api", "tron-sdk", "tronpy", "out-of-energy", "energy", "gasless", "sdk", "trx"]
 classifiers = [
   "Intended Audience :: Developers",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
+  "Topic :: Office/Business :: Financial",
+  "Topic :: Software Development :: Libraries :: Python Modules",
   "Typing :: Typed",
 ]
 dependencies = [
@@ -27,9 +29,10 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://tronergy.io"
+Homepage = "https://docs.tronergy.io"
 Documentation = "https://docs.tronergy.io"
 Source = "https://github.com/Tronergy/tronergy-packages"
+Issues = "https://github.com/Tronergy/tronergy-packages/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/tronergy"]

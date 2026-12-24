@@ -361,7 +361,7 @@
                 }
               ],
               "_postman_previewlanguage": "json",
-              "body": "{\n  \"ok\": true,\n  \"chain\": \"tron\",\n  \"mode\": \"delegate_energy\",\n  \"estimatedCostNative\": \"1.283500\",\n  \"estimatedCostUsd\": \"0.15402000\",\n  \"unit\": \"TRX\",\n  \"breakdown\": {\n    \"energyAmount\": 65000,\n    \"effectiveEnergyAmount\": 65000,\n    \"minEnergyAmount\": 32000,\n    \"recipientActivated\": true\n  }\n}"
+              "body": "{\n  \"ok\": true,\n  \"chain\": \"tron\",\n  \"mode\": \"delegate_energy\",\n  \"estimatedCostNative\": \"1.283500\",\n  \"estimatedCostUsd\": \"0.15402000\",\n  \"unit\": \"TRX\",\n  \"breakdown\": {\n    \"energyAmount\": 65000,\n    \"effectiveEnergyAmount\": 65000,\n    \"minEnergyAmount\": 32000,\n    \"recipientActivated\": true\n  },\n  \"nextStep\": {\n    \"action\": \"execute\",\n    \"message\": \"Your balance covers this price. Next, call POST /api/chain_relayers/portal/execute.\",\n    \"docsUrl\": \"https://docs.tronergy.io/docs/api/execute\"\n  }\n}"
             }
           ]
         },
@@ -907,7 +907,7 @@
                 },
                 {
                   "key": "direction",
-                  "value": "usage",
+                  "value": "refund",
                   "description": "Leave out for all.",
                   "disabled": true
                 },
@@ -964,7 +964,7 @@
                     },
                     {
                       "key": "direction",
-                      "value": "usage",
+                      "value": "refund",
                       "description": "Leave out for all.",
                       "disabled": true
                     },
@@ -1033,7 +1033,7 @@
                 },
                 {
                   "key": "status",
-                  "value": "failed,failed",
+                  "value": "confirming,reserved",
                   "description": "One or more statuses, separated by commas.",
                   "disabled": true
                 },
@@ -1090,7 +1090,7 @@
                     },
                     {
                       "key": "status",
-                      "value": "failed,failed",
+                      "value": "confirming,reserved",
                       "description": "One or more statuses, separated by commas.",
                       "disabled": true
                     },

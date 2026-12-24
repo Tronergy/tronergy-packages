@@ -1,7 +1,7 @@
 {
   "name": "@tronergy/n8n-nodes-tronergy",
   "version": "1.0.0",
-  "description": "Rent TRON energy from an n8n workflow, so USDT (TRC-20) payouts burn less TRX.",
+  "description": "n8n node for TRON energy: read the live price without a key and rent energy before USDT (TRC-20) payouts, so they burn less TRX.",
   "license": "MIT",
   "author": { "name": "Tronergy", "email": "tronergy.io@gmail.com", "url": "https://tronergy.io" },
   "homepage": "https://docs.tronergy.io",
@@ -10,7 +10,7 @@
     "url": "git+https://github.com/Tronergy/tronergy-packages.git",
     "directory": "packages/n8n-nodes-tronergy"
   },
-  "keywords": ["n8n-community-node-package", "tron", "trc20", "usdt", "tron-energy", "energy"],
+  "keywords": ["n8n-community-node-package", "tron", "trc20", "usdt", "tron-energy", "energy", "energy-rental", "payout", "crypto"],
   "scripts": {
     "build": "n8n-node build",
     "lint": "n8n-node lint",

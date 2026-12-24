@@ -37,7 +37,7 @@ class BatchRequest(BaseModel):
     environment: Optional[Environment] = None
     priority: Optional[StrictStr] = None
     batch_idempotency_key: UUID = Field(alias="batchIdempotencyKey")
-    items: Annotated[List[BatchItem], Field(min_length=1, max_length=100)]
+    items: Annotated[List[BatchItem], Field(min_length=1, max_length=25)]
     __properties: ClassVar[List[str]] = ["chain", "mode", "environment", "priority", "batchIdempotencyKey", "items"]
 
     @field_validator('priority')

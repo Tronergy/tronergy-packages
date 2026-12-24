@@ -606,7 +606,7 @@ class BatchesApi:
     ) -> BatchAccepted:
         """Submit a batch
 
-        Runs on TRON mainnet and spends real TRX. Up to 25 items by default. Each item becomes a normal operation. `sunswap_swap` cannot be batched. Limit: 10 per minute.
+        Runs on TRON mainnet and spends real TRX. Up to 25 items. Each item becomes a normal operation. `sunswap_swap` cannot be batched. Limit: 10 per minute.
 
         :param batch_request: (required)
         :type batch_request: BatchRequest
@@ -681,7 +681,7 @@ class BatchesApi:
     ) -> ApiResponse[BatchAccepted]:
         """Submit a batch
 
-        Runs on TRON mainnet and spends real TRX. Up to 25 items by default. Each item becomes a normal operation. `sunswap_swap` cannot be batched. Limit: 10 per minute.
+        Runs on TRON mainnet and spends real TRX. Up to 25 items. Each item becomes a normal operation. `sunswap_swap` cannot be batched. Limit: 10 per minute.
 
         :param batch_request: (required)
         :type batch_request: BatchRequest
@@ -756,7 +756,7 @@ class BatchesApi:
     ) -> RESTResponseType:
         """Submit a batch
 
-        Runs on TRON mainnet and spends real TRX. Up to 25 items by default. Each item becomes a normal operation. `sunswap_swap` cannot be batched. Limit: 10 per minute.
+        Runs on TRON mainnet and spends real TRX. Up to 25 items. Each item becomes a normal operation. `sunswap_swap` cannot be batched. Limit: 10 per minute.
 
         :param batch_request: (required)
         :type batch_request: BatchRequest
