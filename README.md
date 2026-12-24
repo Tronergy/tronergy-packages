@@ -33,6 +33,7 @@ Connect Claude, Cursor, VS Code or another MCP client to `https://docs.tronergy.
 - [Add Tronergy as a second energy provider](https://docs.tronergy.io/docs/guides/second-provider): keep your current provider and never pay twice for the same energy.
 - [Rent energy before each payout](https://docs.tronergy.io/docs/guides/payouts): for a server that already sends USDT.
 - [Add USDT sends without TRX to your wallet](https://docs.tronergy.io/docs/guides/wallet-integration): what runs in the app, on your server and at Tronergy.
+- [Let an AI agent buy TRON energy](https://docs.tronergy.io/docs/guides/ai-agent-energy): the agent pays with one TRX transfer from its own wallet, inside spending limits in your code. The code is in [examples/agent-energy](examples/agent-energy).
 - [Test your code on your own computer](https://docs.tronergy.io/docs/guides/test-on-your-computer): uses the stand-in from this repository and spends no TRX.
 - [Before you go live](https://docs.tronergy.io/docs/guides/before-you-go-live): live delivery results, a checklist and the limits.
 - [Instructions for coding assistants](https://docs.tronergy.io/skill.md)
