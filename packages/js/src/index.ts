@@ -256,8 +256,7 @@ function retryingFetch(send: typeof fetch, timeoutMs: number, maxRetries: number
       const signal = streaming ? request.signal : AbortSignal.any([request.signal, AbortSignal.timeout(timeoutMs)])
       const lastAttempt = attempt >= maxRetries || streaming
       try {
-        // A `Request` made with a signal forgets it when the garbage collector runs, so `fetch` gets the signal itself.
-        const response = await send(request.clone(), { signal, redirect: 'manual' })
+        const response = await sendWithin(send, request.clone(), signal, streaming)
         if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
           throw new TronergyError('REDIRECTED', 'The answer was a redirect, and the SDK does not follow it. Check baseUrl', response.status)
         }
@@ -271,6 +270,24 @@ function retryingFetch(send: typeof fetch, timeoutMs: number, maxRetries: number
       }
     }
   }
+}
+
+/**
+ * A `Request` made with a signal forgets it when the garbage collector runs, and an own `fetch` may take only its first
+ * argument. So the signal is in both places, and the race ends the call also when neither works.
+ */
+async function sendWithin(send: typeof fetch, request: Request, signal: AbortSignal, streaming: boolean): Promise<Response> {
+  signal.throwIfAborted()
+  const aborted = new Promise<never>((_, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason), { once: true })
+  })
+  aborted.catch(() => {}) // An own `fetch` can throw at once. Then nobody listens, and Node would end the program.
+  const limits = { signal, redirect: 'manual' } as const
+  const response = await Promise.race([send(new Request(request, limits), limits), aborted])
+  const isRedirect = response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)
+  if (streaming || isRedirect) return response
+  const text = await Promise.race([response.text(), aborted])
+  return new Response(text || null, { status: response.status, statusText: response.statusText, headers: response.headers })
 }
 
 function retryDelayMs(response: Response | undefined, attempt: number): number {

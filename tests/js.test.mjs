@@ -93,10 +93,13 @@ test('a redirect is refused, and the key and the order go to no other host', asy
     response.writeHead(307, { location: `http://localhost:${other.address().port}${request.url}` }).end()
   })
   await new Promise((done) => first.listen(0, '127.0.0.1', done))
-  const redirected = new Tronergy({ apiKey: TEST_KEY, baseUrl: `http://127.0.0.1:${first.address().port}` })
+  const baseUrl = `http://127.0.0.1:${first.address().port}`
   try {
-    await assert.rejects(redirected.rentEnergy({ address: SENDER, energy: 65_000 }), { code: 'REDIRECTED' })
-    assert.deepEqual(received, [])
+    for (const own of [{}, { fetch: (request) => fetch(request) }]) {
+      const redirected = new Tronergy({ apiKey: TEST_KEY, baseUrl, ...own })
+      await assert.rejects(redirected.rentEnergy({ address: SENDER, energy: 65_000 }), { code: 'REDIRECTED' })
+      assert.deepEqual(received, [])
+    }
   } finally {
     for (const server of [first, other]) {
       server.closeAllConnections()
@@ -105,10 +108,26 @@ test('a redirect is refused, and the key and the order go to no other host', asy
   }
 })
 
-test('timeoutMs still works after garbage collection', async () => {
-  const script = new URL('./js-timeout-after-gc.mjs', import.meta.url).pathname
-  const { stdout } = await promisify(execFile)(process.execPath, ['--expose-gc', script])
-  assert.deepEqual(JSON.parse(stdout), { calls: 20, ended: 20 })
+for (const ownFetch of ['', 'takes only the request']) {
+  test(`timeoutMs still works after garbage collection ${ownFetch}`, async () => {
+    const script = new URL('./js-timeout-after-gc.mjs', import.meta.url).pathname
+    const { stdout } = await promisify(execFile)(process.execPath, ['--expose-gc', script, ownFetch])
+    assert.deepEqual(JSON.parse(stdout), { silent: 20, cutOff: 20 })
+  })
+}
+
+test('timeoutMs works with an own fetch that takes only the request', async () => {
+  const silent = createServer(() => {})
+  await new Promise((done) => silent.listen(0, '127.0.0.1', done))
+  const baseUrl = `http://127.0.0.1:${silent.address().port}`
+  const slow = new Tronergy({ apiKey: TEST_KEY, baseUrl, timeoutMs: 100, maxRetries: 0, fetch: (request) => fetch(request) })
+  try {
+    const stillWaiting = new Promise((resolve) => setTimeout(resolve, 2_000, 'still waiting'))
+    assert.equal(await Promise.race([slow.balance().catch(({ code }) => code), stillWaiting]), 'NETWORK_ERROR')
+  } finally {
+    silent.closeAllConnections()
+    silent.close()
+  }
 })
 
 test('does not repeat a request that could create something twice', async () => {
