@@ -4,7 +4,7 @@ const TRON_NODE = process.env.TRON_NODE_URL || 'https://api.trongrid.io'
 const COLUMNS = ['case', 'last_order', 'missing_energy', 'extra_trx', 'other_provider_trx']
 const SUN = 1_000_000
 
-export const trx = (sun) => `${(sun / SUN).toFixed(3)} TRX`
+export const trx = (sun) => `${(sun / SUN).toFixed(6).replace(/0{1,3}$/, '')} TRX`
 
 function amount(text, column) {
   if (!/^\d+(\.\d{1,6})?$/.test(text)) throw new Error(`${column}: "${text}" is not an amount of TRX`)
@@ -29,15 +29,16 @@ export function decide(row, quote, burnSun) {
   if (!/^\d+$/.test(row.missing_energy)) throw new Error(`missing_energy: "${row.missing_energy}" is not a whole number`)
   const missing = Number(row.missing_energy)
   if (missing === 0) return { answer: 'SEND', why: 'the wallet has enough energy' }
+  const other = row.other_provider_trx === '' ? null : amount(row.other_provider_trx, 'other_provider_trx')
+  if (!Number.isSafeInteger(burnSun) || burnSun <= 0) return { answer: 'NO PRICE', why: 'the network price could not be read' }
+  const burn = missing * burnSun
   if (!quote || quote.ok !== true || quote.currency !== 'TRX' ||
       !Number.isSafeInteger(Number(quote.priceSun)) || Number(quote.priceSun) <= 0 ||
-      !Number.isSafeInteger(quote.billedEnergy) || quote.billedEnergy < missing ||
-      !Number.isSafeInteger(burnSun) || burnSun <= 0) {
-    return { answer: 'NO PRICE', why: `no valid price for ${missing} energy` }
+      !Number.isSafeInteger(quote.billedEnergy) || quote.billedEnergy < missing) {
+    if (other !== null && other < burn) return { answer: 'OTHER PROVIDER', why: `it costs ${trx(burn - other)} less than burning. We have no price for ${missing} energy` }
+    return { answer: 'NO PRICE', why: `we have no price for ${missing} energy. Burning costs ${trx(burn)}` }
   }
   const rent = Number(quote.priceSun) + amount(row.extra_trx, 'extra_trx')
-  const burn = missing * burnSun
-  const other = row.other_provider_trx === '' ? null : amount(row.other_provider_trx, 'other_provider_trx')
   const facts = { missing, billed: quote.billedEnergy, rent, burn, other, sunPerMissingEnergy: rent / missing }
   if (burn === rent && (other === null || other >= burn)) return { answer: 'TIE', why: 'rent and burn cost the same', ...facts }
   if (other === rent && rent < burn) return { answer: 'TIE', why: 'both providers cost the same', ...facts }
