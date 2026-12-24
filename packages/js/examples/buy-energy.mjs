@@ -1,0 +1,23 @@
+// @ts-check
+// Beta. Buys energy without an account. You pay the order yourself, from your own wallet: this program never pays.
+//   RECIPIENT=T... node buy-energy.mjs
+import { CheckoutExpiredError, CheckoutNotDeliveredError, Tronergy } from 'tronergy'
+
+const tronergy = new Tronergy({ baseUrl: process.env.TRONERGY_API_URL })
+const { order, accessToken } = await tronergy.checkout.createOrder({
+  recipient: process.env.RECIPIENT ?? '',
+  energy: Number(process.env.ENERGY ?? 65_000),
+})
+
+console.log(`Order ${order.id}, access token ${accessToken}`)
+console.log(`Send exactly ${order.amountTrx} TRX to ${order.payTo} before ${order.expiresAt}.`)
+console.log('Use your own wallet, not an exchange. A wrong or late amount is not delivered, staff refund it.')
+
+try {
+  const { payment } = await tronergy.checkout.waitForDelivery({ id: order.id, accessToken })
+  console.log(`${order.energyAmount} energy is on ${order.recipient}. Transaction ${payment?.delegationTxHash}`)
+} catch (error) {
+  if (!(error instanceof CheckoutExpiredError || error instanceof CheckoutNotDeliveredError)) throw error
+  console.error(error.message)
+  process.exitCode = 1
+}

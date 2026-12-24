@@ -5,11 +5,15 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "strict": true,
-    "declaration": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "isolatedModules": true,
+    "allowJs": true,
+    "resolveJsonModule": true,
     "skipLibCheck": true,
-    "types": [],
-    "rootDir": "src",
-    "outDir": "dist"
+    "noEmit": true,
+    "types": ["node"],
+    "paths": { "tronergy": ["./src/index.ts"] }
   },
-  "include": ["src"]
+  "include": ["src", "test", "examples", "*.config.ts"]
 }

@@ -10,5 +10,3 @@ build/
 composer.lock
 .phpunit.result.cache
 openapi/.openapi.no-stream.json
-# Copied by the prepack script of packages/js
-packages/js/examples/compare-energy-cost/
