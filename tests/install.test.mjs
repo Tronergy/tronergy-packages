@@ -48,13 +48,18 @@ const inContainer = (image, script) =>
   })
 const PRICE = /^PRICE \d+\.\d+$/m
 
-test('JavaScript', async () => {
+test('JavaScript, on Node.js 20', async () => {
   const output = await inContainer('node:20-alpine', `
     mkdir /tmp/app && cd /tmp/app && npm init -y > /dev/null
     ${installCommand('js')}
-    echo "import { Tronergy } from 'tronergy'; console.log('PRICE', (await new Tronergy().price(65000)).priceTrx)" > price.mjs
-    node price.mjs`)
+    echo "import { Tronergy } from 'tronergy'; console.log('PRICE', (await new Tronergy().prices.current(65000)).priceTrx)" > price.mjs
+    node price.mjs
+    echo "const { Tronergy } = require('tronergy'); new Tronergy().prices.current().then((rate) => console.log('REQUIRED', rate.priceTrx))" > price.cjs
+    node price.cjs
+    npx --no-install tronergy price`)
   assert.match(output, PRICE)
+  assert.match(output, /^REQUIRED \d+\.\d+$/m)
+  assert.match(output, /^65,000 energy for 1 hour: \d+\.\d+ TRX$/m)
 })
 
 test('Python', async () => {

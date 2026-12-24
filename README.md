@@ -35,7 +35,7 @@ This is free and places no order. `priceTrx` is the price of renting 65,000 ener
 | Folder | What it is |
 | --- | --- |
 | [openapi](openapi) | The customer API file. Edit `openapi.yaml`; `openapi.json` is built from it |
-| [packages/js](packages/js) | TypeScript and JavaScript SDK |
+| [packages/js](packages/js) | JavaScript and TypeScript SDK with a command line tool, `npx tronergy price` |
 | [packages/python](packages/python) | Python SDK, with a [payout recipe](packages/python/examples/payout/payout.py) |
 | [packages/php](packages/php) | PHP SDK, with a [payout recipe](packages/php/examples/payout/payout.php) |
 | [packages/n8n-nodes-tronergy](packages/n8n-nodes-tronergy) | n8n node |
@@ -46,7 +46,7 @@ This is free and places no order. `priceTrx` is the price of renting 65,000 ener
 ## Change the API file
 
 1. Edit `openapi/openapi.yaml`.
-2. Run `npm run generate`. It checks the file and rebuilds `openapi.json`, the generated clients and the Postman collection. Needs Docker.
+2. Run `npm run generate`. It checks the file and rebuilds `openapi.json`, the generated clients and the Postman collection. Needs Docker. The checkout endpoints are in beta and only in the JavaScript package: `scripts/spec-without-stream.mjs` keeps them out of the Python and PHP clients.
 3. Run `npm run check`.
 
 Never edit `packages/js/src/generated`, `packages/python/src/tronergy/generated`, `packages/php/lib/Generated` or the Postman collection by hand.
@@ -55,9 +55,10 @@ Never edit `packages/js/src/generated`, `packages/python/src/tronergy/generated`
 
 `npm ci && npm ci --prefix packages/js && npm run check` runs everything. It needs Node 22.13 or newer, Docker and [uv](https://docs.astral.sh/uv/), but no API key, and it never pays for anything:
 
-- `fixtures` holds recorded API answers. Keys, secrets and customer data were replaced. Every answer must match `openapi.json`.
-- `tests/mock-api.mjs` is a stand-in for the API that answers with the fixtures and refuses requests `openapi.json` does not allow. All SDKs run the same cases against it.
+- `fixtures` holds recorded API answers. Keys, secrets and customer data were replaced. The checkout order and payment answers were written by hand from the API's schemas, because no order was placed for them. Every answer must match `openapi.json`.
+- `tests/mock-api.mjs` is a stand-in for the API that answers with the fixtures and refuses requests `openapi.json` does not allow. All SDKs are tested against it.
 - `tests/no-broadcast-node.mjs` passes requests on to a TRON node but keeps every broadcast.
+- `packages/js/test` holds the tests of the JavaScript package. `tests/js-package.test.mjs` packs it and uses it with `import`, `require`, TypeScript and `npx`.
 - `tests/install.test.mjs` builds the release files and runs the install commands of the READMEs in clean containers.
 - The public price endpoints are read live.
 

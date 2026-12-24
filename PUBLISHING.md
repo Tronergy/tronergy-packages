@@ -6,14 +6,14 @@ All packages are released as files on GitHub. The JavaScript package is also on 
 
 | Package | Command | Release |
 | --- | --- | --- |
-| JavaScript | `npm run release js` | `js-v1.0.1` |
+| JavaScript | `npm run release js` | `js-v2.0.0` |
 | Python | `npm run release python` | `python-v1.0.0` |
 | PHP | `npm run release php` | `php-v1.0.0` |
 | n8n node | `npm run release n8n` | `n8n-v1.0.0` |
 
 The command refuses to run when there are uncommitted changes, the branch is not `main`, or the version differs between files. It pushes a version tag. `.github/workflows/release.yml` then builds the files and creates the release. It never publishes to a registry.
 
-Before every release: `npm run check`. For a new version, change it in the places listed in `scripts/release.mjs` and in the install commands of the READMEs. `npm run check` fails if one is missed. After the release, `INSTALL_FROM=github node --test tests/install.test.mjs` tries the published files. Never replace the files of a release: the lock files of customers hold their checksums.
+Before every release: `npm run check`. For a new version, change it in the places listed in `scripts/release.mjs` and in the install commands of the READMEs. For the JavaScript package run `npm version <version> --no-git-tag-version` in `packages/js` and add the version to its `CHANGELOG.md`. `npm run check` fails if one is missed. After the release, `INSTALL_FROM=github node --test tests/install.test.mjs` tries the published files. Never replace the files of a release: the lock files of customers hold their checksums.
 
 ## Later: publish to the registries
 
@@ -21,7 +21,7 @@ Until this is done for a package, texts for customers use only the links to our 
 
 | Registry | Command |
 | --- | --- |
-| npm, `tronergy` | `gh workflow run publish.yml --ref js-v1.0.1` |
+| npm, `tronergy` | `gh workflow run publish.yml --ref js-v2.0.0` |
 | PyPI, `tronergy` | `gh workflow run publish.yml --ref python-v1.0.0` |
 | npm, `@tronergy/n8n-nodes-tronergy` | `gh workflow run publish.yml --ref n8n-v1.0.0` |
 | Packagist, `tronergy/tronergy-php` | `npm run release php-packagist` |

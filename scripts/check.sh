@@ -14,10 +14,13 @@ npx redocly lint openapi/openapi.yaml
 node scripts/contract.mjs --live
 node --no-warnings --test tests/contract.test.mjs tests/postman.test.mjs tests/release.test.mjs
 
-echo '== TypeScript'
+echo '== JavaScript'
+npm --prefix packages/js run -s lint
 npm --prefix packages/js run -s typecheck
 npm --prefix packages/js run -s build
-node --test tests/js.test.mjs
+npm --prefix packages/js run -s test
+npm --prefix packages/js run -s check:package
+node --test tests/js-package.test.mjs
 
 echo '== Python'
 for python in 3.9 3.14; do

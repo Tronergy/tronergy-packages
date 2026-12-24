@@ -13,7 +13,11 @@ const PHP_REPOSITORY = 'git@github.com:Tronergy/tronergy-php.git'
 
 /** Every place a version is written down, per package. */
 export const versions = {
-  js: () => [JSON.parse(read('packages/js/package.json')).version, /VERSION = '([^']+)'/.exec(read('packages/js/src/index.ts'))?.[1]],
+  js: () => [
+    JSON.parse(read('packages/js/package.json')).version,
+    JSON.parse(read('packages/js/package-lock.json')).version,
+    /^## (\S+)/m.exec(read('packages/js/CHANGELOG.md'))?.[1],
+  ],
   python: () => [
     /^version = "([^"]+)"/m.exec(read('packages/python/pyproject.toml'))?.[1],
     /tronergy-python\/([\d.]+)/.exec(read('packages/python/src/tronergy/client.py'))?.[1],
