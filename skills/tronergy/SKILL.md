@@ -43,7 +43,7 @@ Read the README of the installed version before you use it. This is version 2 or
 - `usdt.requiredEnergy` does rule 8, and `usdt.build` and `usdt.send` do the check of rule 12.
 - `operations.wait` returns only a `completed` operation and throws in every other case.
 - The SDK repeats an order on its own with the same key. It makes a key when you pass none, so pass your saved key for rule 5. After an error, `error.mayHaveBeenProcessed` says whether an earlier send was unclear (rule 6).
-- `checkout` is in beta. It sells energy without an account: the user pays an exact TRX amount from their own wallet, not from an exchange. `checkout.createOrder` has no idempotency key. Ask the user before you call it on the live API, and never repeat it automatically.
+- `checkout` is in beta. It sells energy without an account: the user pays an exact TRX amount from their own wallet, not from an exchange. From version 2.1 `checkout.createOrder` takes an `idempotencyKey`: save it first, and repeat only with the same key. Version 2.0 sends no key, so never repeat it there. The key protects the order, not the TRX payment. Ask the user before you call it on the live API.
 
 Do not install `tronergy-node-sdk`: it is old and does not work with the current API. Python, PHP and n8n: https://docs.tronergy.io/docs/sdks.md
 
@@ -52,6 +52,15 @@ Do not install `tronergy-node-sdk`: it is old and does not work with the current
 - The server already signs and broadcasts its own transfers: use `delegate_energy`. Wait for `completed`, check the energy on the sending address, then send. Guide: https://docs.tronergy.io/docs/guides/payouts.md
 - A user signs and the wallet has no TRX: use `sponsored_broadcast`. Guide: https://docs.tronergy.io/docs/guides/send-usdt.md
 - The user pays the app back in USDT in the same flow: use `token_pay`. The user signs two transactions, and the app's Tronergy balance still pays the network cost. Guide: https://docs.tronergy.io/docs/guides/pay-fees-in-tokens.md
+
+## An agent that buys energy on its own
+
+An agent with its own TRON wallet and some TRX can buy energy without an account or API key and pay with one TRX transfer. Use the code in https://docs.tronergy.io/docs/guides/ai-agent-energy.md, also in https://github.com/Tronergy/tronergy-packages/tree/main/examples/agent-energy. Do not write a shorter version: it saves the payment before it is sent, never pays the same purchase twice and stops at limits for address, energy, price and 24 hours.
+
+- The user sets the limits in code. Never set or raise them yourself. Tronergy does not enforce them.
+- It spends real TRX. Keep only a small amount in that wallet. The agent never sees the private key.
+- After `refund_owed`, stop and tell the user. A wallet with only USDT cannot use this.
+- This is not x402. Tronergy does not support x402.
 
 ## Rules
 

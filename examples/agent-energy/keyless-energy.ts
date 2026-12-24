@@ -83,7 +83,7 @@ export async function buyEnergy(purchase: Purchase, wallet: Wallet): Promise<Ord
       order.recipient === purchase.recipient &&
       order.energyAmount >= purchase.energyAmount &&
       BigInt(order.amountSun) <= BigInt(purchase.maxSun)
-    if (!asAgreed) throw new Error('The order is not what the user asked for. Do not pay it.')
+    if (!asAgreed) throw Object.assign(new Error('The order is not what the user asked for. Do not pay it.'), { code: 'ORDER_NOT_AS_AGREED' })
     if (order.state !== 'awaiting_payment' || !(await wallet.confirm(order))) return order
     order = await read()
     if (order.secondsLeftToPay < 90) return order

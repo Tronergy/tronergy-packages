@@ -5,7 +5,7 @@ import { TronWeb } from '../packages/js/node_modules/tronweb/lib/esm/index.js'
 import { checkAnswer } from '../scripts/spec.mjs'
 import { FAILING_ADDRESS, startMockApi } from './mock-api.mjs'
 import { DELAYED_ADDRESS, NOTICE, PAY_TO, WRONG_AMOUNT_ADDRESS } from './mock-energy-shop.mjs'
-import { buyEnergy } from './keyless-energy.ts'
+import { buyEnergy } from '../examples/agent-energy/keyless-energy.ts'
 
 const RECIPIENT = 'TJRabPrwbZy45sbavfcjinPJC18kjpRTv8'
 const MINUTE = 60

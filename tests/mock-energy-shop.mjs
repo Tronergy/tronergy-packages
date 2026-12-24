@@ -2,6 +2,7 @@
 // Nothing is real. It never reads or sends anything on TRON: a reported transaction hash counts as the payment.
 // The recipient of the order chooses the outcome. Each read of an order or payment moves it one step.
 //   POST /__clock {forwardSeconds}   moves the time of these orders forward, for expired orders and late payments
+//   POST /__price {sun}           the price of 65,000 energy from now on. Open orders keep their price
 //   POST /__checkout {steps}         for tests only: each read of an order shows the next step, [{status, payment, creditReason}],
 //                                    whatever was paid. The last one stays. Without steps the orders are normal again
 import { createHash, createHmac, randomBytes, randomInt, randomUUID } from 'node:crypto'
@@ -29,9 +30,6 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const BASE58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
 
 const trx = (sun) => (sun / 1e6).toFixed(6)
-const exampleSun = (energy) => Math.ceil((energy * EXAMPLE_PRICE_SUN) / MIN_ENERGY)
-const roundedSun = (energy) => Math.ceil(exampleSun(energy) / PRICE_STEP_SUN) * PRICE_STEP_SUN
-const breakdown = (energy) => ({ energySun: String(exampleSun(energy)), activationSun: '0', bandwidthSun: '0' })
 const energyFor = (transfers) => (transfers > 1 ? Math.max(transfers * MIN_ENERGY, MAX_ENERGY) : MIN_ENERGY)
 const positiveInteger = (value) => Number.isSafeInteger(value) && value > 0
 
@@ -79,8 +77,12 @@ export function createEnergyShop({ failingAddress }) {
   const ordersByKey = new Map()
   const payments = new Map()
   let clockOffset = 0
+  let priceSun = EXAMPLE_PRICE_SUN
   let script
   const now = () => Date.now() + clockOffset
+  const exampleSun = (energy) => Math.ceil((energy * priceSun) / MIN_ENERGY)
+  const roundedSun = (energy) => Math.ceil(exampleSun(energy) / PRICE_STEP_SUN) * PRICE_STEP_SUN
+  const breakdown = (energy) => ({ energySun: String(exampleSun(energy)), activationSun: '0', bandwidthSun: '0' })
 
   // What each read shows: 'unseen', 'seen' (in a block, not accepted yet) or a payment status, with the reason of a refund.
   function stepsOf({ order, second, late }) {
@@ -130,7 +132,7 @@ export function createEnergyShop({ failingAddress }) {
       payTo: PAY_TO,
       amountSun: String(order.amountSun),
       amountTrx: trx(order.amountSun),
-      breakdown: breakdown(order.energy),
+      breakdown: order.breakdown,
       expiresAt: new Date(order.expiresAt).toISOString(),
       status,
       payment: isRecorded(payment)
@@ -181,7 +183,7 @@ export function createEnergyShop({ failingAddress }) {
     while (usedAmounts.has(amountSun))
     const id = randomUUID()
     const token = createHmac('sha256', secret).update(key?.toLowerCase() ?? id).digest('base64url')
-    const order = { id, token, recipient, energy, amountSun, expiresAt: now() + ORDER_SECONDS * 1000, reported: null, reports: 0, payment: null, scriptedReads: 0 }
+    const order = { id, token, recipient, energy, amountSun, breakdown: breakdown(energy), expiresAt: now() + ORDER_SECONDS * 1000, reported: null, reports: 0, payment: null, scriptedReads: 0 }
     orders.set(id, order)
     if (key) ordersByKey.set(key.toLowerCase(), order)
     return { status: 201, body: { ok: true, order: view(order), accessToken: token } }
@@ -300,6 +302,11 @@ export function createEnergyShop({ failingAddress }) {
   return {
     script(steps) {
       script = steps?.length > 0 ? steps : undefined
+    },
+    setPrice(sun) {
+      if (!positiveInteger(sun)) return { status: 422, body: { error: 'Give sun, a whole number above 0' } }
+      priceSun = sun
+      return { status: 200, body: {} }
     },
     forward(seconds) {
       if (!positiveInteger(seconds)) return { status: 422, body: { error: 'Give forwardSeconds, a whole number above 0' } }

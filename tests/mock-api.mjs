@@ -8,7 +8,7 @@
 //        {delayMs}                    the normal answer, late
 //   GET  /__log                 every request since the last read
 //   POST /__operations {count, newPerRead}   List operations has `count` entries, and more after each read
-// The energy orders that need no account are in mock-energy-shop.mjs, with /__clock and /__checkout.
+// The energy orders that need no account are in mock-energy-shop.mjs, with /__clock, /__price and /__checkout.
 import { createServer } from 'node:http'
 import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
@@ -180,6 +180,10 @@ export function startMockApi(port = 0) {
     if (path === '/__checkout') {
       energyShop.script(body?.steps)
       return reply(200, {})
+    }
+    if (path === '/__price') {
+      const changed = energyShop.setPrice(body?.sun)
+      return reply(changed.status, changed.body)
     }
     if (path === '/__clock') {
       const moved = energyShop.forward(body?.forwardSeconds)

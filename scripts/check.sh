@@ -23,7 +23,7 @@ npm --prefix packages/js run -s check:package
 node --test tests/js-package.test.mjs
 
 echo '== Energy orders without an account, on the stand-in'
-node --no-warnings --test tests/energy-shop.test.mjs
+node --no-warnings --test tests/energy-shop.test.mjs tests/agent-energy.test.mjs
 
 echo '== Python'
 for python in 3.9 3.14; do

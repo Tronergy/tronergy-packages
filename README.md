@@ -43,6 +43,7 @@ This is free and places no order. `priceTrx` is the price of renting 65,000 ener
 | [packages/n8n-nodes-tronergy](packages/n8n-nodes-tronergy) | n8n node |
 | [n8n-template](n8n-template) | n8n workflow that sends a Telegram alert when the price drops, with its listing text |
 | [examples/compare-energy-cost](examples/compare-energy-cost) | Offline comparison: rent energy, burn TRX or use another provider. No API key |
+| [examples/agent-energy](examples/agent-energy) | An AI agent with its own TRON wallet buys energy inside spending limits. No API key. Its demo pays nothing |
 | [postman](postman) | Postman collection, to import as a file. Its first folder works without a key |
 
 ## Change the API file
@@ -59,7 +60,7 @@ Never edit `packages/js/src/generated`, `packages/python/src/tronergy/generated`
 
 - `fixtures` holds recorded API answers. Keys, secrets and customer data were replaced. Every answer must match `openapi.json`.
 - `tests/mock-api.mjs` is a stand-in for the API that answers with the fixtures and refuses requests `openapi.json` does not allow. All SDKs are tested against it.
-- `tests/mock-energy-shop.mjs` adds the [energy orders without an account](https://docs.tronergy.io/docs/guides/energy-without-account) to that stand-in, with fixed example prices. `tests/keyless-energy.ts` is the code from that guide, unchanged. Copy it again when the guide changes.
+- `tests/mock-energy-shop.mjs` adds the [energy orders without an account](https://docs.tronergy.io/docs/guides/energy-without-account) to that stand-in, with fixed example prices. `examples/agent-energy/keyless-energy.ts` is the code from that guide, and the other `.ts` files there are the code from the guide for AI agents, all unchanged. Copy them again when a guide changes.
 - `tests/no-broadcast-node.mjs` passes requests on to a TRON node but keeps every broadcast.
 - `packages/js/test` holds the tests of the JavaScript package. `tests/js-package.test.mjs` packs it and uses it with `import`, `require`, TypeScript and `npx`.
 - `tests/install.test.mjs` builds the release files and runs the install commands of the READMEs in clean containers.
