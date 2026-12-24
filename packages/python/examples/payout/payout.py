@@ -119,7 +119,13 @@ def send_usdt(tron: Tron, key: PrivateKey, payout: dict, record: Path) -> str:
         json.dump({"txID": transaction.txid, "expiration": expiration, "payout": payout}, file)
         file.flush()
         os.fsync(file.fileno())
-    return transaction.broadcast()["txid"]
+    try:
+        return transaction.broadcast()["txid"]
+    except Exception as error:
+        sys.exit(
+            f"This run does not know if transfer {transaction.txid} was sent: {error}\n"
+            "Do not pay in another way. Run again in 20 minutes with the same PAYOUT_ID, it never pays twice."
+        )
 
 
 def main() -> None:

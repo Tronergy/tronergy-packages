@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Rents energy, waits for it, then sends USDT with your own signing code. Runs on TRON mainnet and moves real funds.
  *
  * Install tronergy/tronergy-php as its README says, then:
- * composer require iexbase/tron-api:^6.0      (iexbase/tron-api 6 needs PHP 8.4)
+ * composer require iexbase/tron-api:^6.0      (iexbase/tron-api 6 needs PHP 8.4, this example also needs ext-curl)
  *
  * TRONERGY_API_KEY   your Tronergy key
  * SENDER_PRIVATE_KEY the wallet that pays out. It is used here only, never sent anywhere
@@ -24,8 +24,12 @@ declare(strict_types=1);
  * Send one payout at a time per wallet: two transfers at once would share the same energy.
  */
 
+use GuzzleHttp\Client;
+use GuzzleHttp\Handler\CurlHandler;
+use GuzzleHttp\HandlerStack;
 use IEXBase\TronAPI\Configuration\NodeConfiguration;
 use IEXBase\TronAPI\Crypto\LocalPrivateKeySigner;
+use IEXBase\TronAPI\Http\GuzzleTransport;
 use IEXBase\TronAPI\Tron;
 use IEXBase\TronAPI\Value\Address;
 use IEXBase\TronAPI\Value\Amount;
@@ -158,7 +162,13 @@ function sendUsdt(Tron $tron, LocalPrivateKeySigner $signer, array $payout, stri
         stop("Could not write {$record}");
     }
 
-    return $tron->transactions()->broadcast($signed)->transactionId;
+    try {
+        return $tron->transactions()->broadcast($signed)->transactionId;
+    } catch (Throwable $error) {
+        fwrite(STDERR, "This run does not know if transfer {$signed->id()} was sent: {$error->getMessage()}\n"
+            . "Do not pay in another way. Run again in 20 minutes with the same PAYOUT_ID, it never pays twice.\n");
+        exit(1);
+    }
 }
 
 function env(string $name, ?string $default = null): string
@@ -179,7 +189,10 @@ $rentalKey = env('RENTAL_KEY');
 $payout = ['sender' => $sender, 'recipient' => $recipient, 'amount' => $amount];
 $ifNoEnergy = env('IF_NO_ENERGY', 'stop');
 $tronergy = new Tronergy(env('TRONERGY_API_KEY'), env('TRONERGY_API', 'https://apiv2.tronergy.io/api'));
-$tron = Tron::create(NodeConfiguration::custom(env('TRON_NODE', 'https://api.trongrid.io')));
+// iexbase/tron-api 6.0.3 reads answers as a stream and fails when the end of an answer comes a moment after its text,
+// also after a broadcast that worked. Curl reads the whole answer first.
+$transport = new GuzzleTransport(new Client(['handler' => HandlerStack::create(new CurlHandler())]));
+$tron = Tron::create(NodeConfiguration::custom(env('TRON_NODE', 'https://api.trongrid.io')), $transport);
 $folder = env('PAYOUT_DIR', 'payouts');
 if (!is_dir($folder) && !mkdir($folder, 0o700, true)) {
     stop("Could not create {$folder}");
