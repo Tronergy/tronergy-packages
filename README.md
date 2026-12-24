@@ -55,10 +55,11 @@ Never edit `packages/js/src/generated`, `packages/python/src/tronergy/generated`
 
 ## Tests
 
-`npm ci && npm ci --prefix packages/js && npm run check` runs everything. It needs Node 22.13 or newer, Docker and [uv](https://docs.astral.sh/uv/), but no API key, and it never pays for anything:
+`npm ci && npm ci --prefix packages/js && npm run check` runs everything. It needs Node 22.18 or newer, Docker and [uv](https://docs.astral.sh/uv/), but no API key, and it never pays for anything:
 
-- `fixtures` holds recorded API answers. Keys, secrets and customer data were replaced. The checkout order and payment answers were written by hand from the API's schemas, because no order was placed for them. Every answer must match `openapi.json`.
+- `fixtures` holds recorded API answers. Keys, secrets and customer data were replaced. Every answer must match `openapi.json`.
 - `tests/mock-api.mjs` is a stand-in for the API that answers with the fixtures and refuses requests `openapi.json` does not allow. All SDKs are tested against it.
+- `tests/mock-energy-shop.mjs` adds the [energy orders without an account](https://docs.tronergy.io/docs/guides/energy-without-account) to that stand-in, with fixed example prices. `tests/keyless-energy.ts` is the code from that guide, unchanged. Copy it again when the guide changes.
 - `tests/no-broadcast-node.mjs` passes requests on to a TRON node but keeps every broadcast.
 - `packages/js/test` holds the tests of the JavaScript package. `tests/js-package.test.mjs` packs it and uses it with `import`, `require`, TypeScript and `npx`.
 - `tests/install.test.mjs` builds the release files and runs the install commands of the READMEs in clean containers.

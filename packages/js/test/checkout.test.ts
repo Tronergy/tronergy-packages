@@ -30,13 +30,18 @@ test('the offer and a quote need no key and create nothing', async () => {
 })
 
 test('an order names the exact amount, and is sent without an API key', async () => {
-  const { order } = await mock.client().checkout.createOrder({ recipient: RECIPIENT, energy: 65_000 })
-  expect(order).toMatchObject({
-    amountTrx: '1.810137',
-    amountSun: '1810137',
-    status: 'awaiting_payment',
-    payment: null,
-  })
+  let answered: unknown
+  const watch: typeof fetch = async (input, init) => {
+    const response = await fetch(input, init)
+    answered = await response.clone().json()
+    return response
+  }
+  const created = await mock.client({ fetch: watch }).checkout.createOrder({ recipient: RECIPIENT, energy: 65_000 })
+  expect(created).toEqual(answered)
+  const { order } = created
+  expect(order).toMatchObject({ recipient: RECIPIENT, energyAmount: 65_000, status: 'awaiting_payment', payment: null })
+  expect(order.amountSun).toMatch(/^203\d{4}$/)
+  expect(order.amountTrx).toBe((Number(order.amountSun) / 1e6).toFixed(6))
   const [request] = await mock.log()
   expect(request).toMatchObject({ body: { recipient: RECIPIENT, energyAmount: 65_000 }, withKey: false })
 })
@@ -53,43 +58,42 @@ test.each([{ status: 429, retryAfter: 0 }, { status: 503 }, { lost: 'answer' as 
 
 test('waits from the payment to the delivery', async () => {
   const order = await newOrder()
+  const txHash = await mock.pay(order)
+  await mock.log()
   const delivered = await checkout().waitForDelivery(order, fast)
-  expect(delivered.payment).toMatchObject({ status: 'delivered', delegationTxHash: 'cd'.repeat(32) })
-  expect(await mock.log()).toHaveLength(4)
+  expect(delivered.payment).toMatchObject({ status: 'delivered', txHash, delegationTxHash: 'c0ffee00'.repeat(8) })
+  expect(await mock.log()).toHaveLength(3)
 })
 
 test('a payment that is refunded is an error with the reason', async () => {
-  await mock.checkout([
-    { status: 'paid', payment: 'received' },
-    { status: 'expired', payment: 'credited', creditReason: 'late' },
-  ])
-  const error = await errorOf(checkout().waitForDelivery(await newOrder(), fast), CheckoutNotDeliveredError)
+  const order = await newOrder()
+  await mock.forward(18)
+  await mock.pay(order)
+  const error = await errorOf(checkout().waitForDelivery(order, fast), CheckoutNotDeliveredError)
   expect(error.message).toContain('late')
-  expect(error.order.payment?.creditReason).toBe('late')
+  expect(error.order).toMatchObject({ status: 'expired', payment: { status: 'credited', creditReason: 'late' } })
 })
 
 test('an expired order can still be delivered when the payment was sent in time', async () => {
-  await mock.checkout([
-    { status: 'awaiting_payment' },
-    { status: 'expired' },
-    { status: 'expired' },
-    { status: 'paid', payment: 'delivered' },
-  ])
-  expect((await checkout().waitForDelivery(await newOrder(), fast)).status).toBe('paid')
+  const order = await newOrder()
+  await mock.forward(15)
+  const waiting = checkout().waitForDelivery(order, fast)
+  for (let reads = 0; reads < 2; ) reads += (await mock.log()).filter(({ method }) => method === 'GET').length
+  await mock.pay(order)
+  expect(await waiting).toMatchObject({ status: 'paid', payment: { status: 'delivered' } })
 })
 
 test('an expired order without a payment ends the wait', async () => {
-  await mock.checkout([{ status: 'expired' }])
-  const error = await errorOf(
-    checkout().waitForDelivery(await newOrder(), { ...fast, latePaymentMs: 30 }),
-    CheckoutExpiredError,
-  )
-  expect(error.order.payment).toBeNull()
+  const order = await newOrder()
+  await mock.forward(15)
+  const error = await errorOf(checkout().waitForDelivery(order, { ...fast, latePaymentMs: 30 }), CheckoutExpiredError)
+  expect(error.order).toMatchObject({ status: 'expired', payment: null })
 })
 
 test('statuses added later do not end the wait', async () => {
   await mock.checkout([
     { status: 'in_review' },
+    { status: 'paid', payment: 'received' },
     { status: 'paid', payment: 'new_step' },
     { status: 'paid', payment: 'outcome_unknown' },
     { status: 'paid', payment: 'delivered' },
@@ -102,7 +106,10 @@ test('statuses added later do not end the wait', async () => {
 })
 
 test('a wrong token finds no order, and a payment is found by its hash', async () => {
-  const { id } = await newOrder()
-  await errorOf(checkout().getOrder(id, 'B'.repeat(43)), NotFoundError)
-  expect(await checkout().payment('ab'.repeat(32))).toMatchObject({ status: 'delivered', mode: 'order' })
+  const order = await newOrder()
+  await errorOf(checkout().getOrder(order.id, 'B'.repeat(43)), NotFoundError)
+  const txHash = await mock.pay(order)
+  await errorOf(checkout().payment(txHash), NotFoundError)
+  expect(await checkout().payment(txHash)).toMatchObject({ status: 'dispatched', mode: 'order' })
+  expect(await checkout().payment(txHash)).toMatchObject({ status: 'delivered', mode: 'order', recipient: RECIPIENT })
 })

@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import type { AddressInfo } from 'node:net'
 import { Tronergy, type TronergyOptions } from 'tronergy'
 import { afterAll, beforeAll, beforeEach } from 'vitest'
@@ -35,14 +36,23 @@ export function useMockApi() {
     client: (options: TronergyOptions = {}) => new Tronergy({ apiKey: TEST_KEY, baseUrl: api.url, ...options }),
     fail: (failure: Failure) => post('/__fail', failure),
     operations: (list: { count: number; newPerRead?: number }) => post('/__operations', list),
+    /** What each read of an energy order shows, for what the stand-in's own shop never answers. */
     checkout: (steps: { status: string; payment?: string; creditReason?: string }[]) => post('/__checkout', { steps }),
+    /** Reports a payment for an energy order. The stand-in believes every hash. */
+    pay: async ({ id, accessToken }: { id: string; accessToken: string }, txHash = randomBytes(32).toString('hex')) => {
+      const reported = await post(`/energy_shop/public/orders/${id}/payment?token=${accessToken}`, { txHash })
+      if (reported.status !== 202) throw new Error(await reported.text())
+      return txHash
+    },
+    forward: (minutes: number) => post('/__clock', { forwardSeconds: minutes * 60 }),
     log: async (): Promise<LoggedRequest[]> => (await fetch(`${api.url}/__log`)).json(),
   }
   beforeAll(async () => {
     api = await startMockApi()
   })
   beforeEach(async () => {
-    await Promise.all([mock.fail({ times: 0 }), post('/__operations', {}), post('/__checkout', {})])
+    // 15 minutes later the energy orders of the test before have expired. Only 3 can be open.
+    await Promise.all([mock.fail({ times: 0 }), post('/__operations', {}), post('/__checkout', {}), mock.forward(15)])
     await mock.log()
   })
   afterAll(() => {

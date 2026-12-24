@@ -89,7 +89,11 @@ test('buy-energy.mjs tells the buyer what to pay and reports a refund', async ()
   await mock.checkout([{ status: 'paid', payment: 'delivered' }])
   const bought = example('buy-energy.mjs', { RECIPIENT })
   expect(await bought.ended, bought.output.text).toBe(0)
-  expect(bought.output.text).toContain('Send exactly 1.810137 TRX to')
+  const [, id = '', accessToken = ''] = /^Order (\S+), access token (\S+)$/m.exec(bought.output.text) ?? []
+  const order = await mock.client().checkout.getOrder(id, accessToken)
+  expect(bought.output.text).toContain(
+    `Send exactly ${order.amountTrx} TRX to ${order.payTo} before ${order.expiresAt}`,
+  )
   expect(bought.output.text).toContain(`65000 energy is on ${RECIPIENT}`)
   await mock.checkout([{ status: 'paid', payment: 'credited', creditReason: 'underpaid' }])
   const refunded = example('buy-energy.mjs', { RECIPIENT })
