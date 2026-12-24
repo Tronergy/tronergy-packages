@@ -23,11 +23,13 @@ try {
   console.log(`Sent: https://tronscan.org/#/transaction/${txHash}`)
 } catch (error) {
   if (!(error instanceof OperationFailedError)) throw error
-  const { txHash } = error.operation
-  console.error(`Ended with ${error.code}.`)
-  if (txHash)
-    console.error(
-      `It may still have moved the USDT. Check before you send again: https://tronscan.org/#/transaction/${txHash}`,
-    )
+  const { txHash, retryable } = error.operation
+  console.error(`The relay ended with ${error.code}.`)
+  if (retryable === true) console.error('Nothing reached the blockchain. It is safe to send again.')
+  else {
+    const place = txHash ? `transaction/${txHash}` : `address/${sender}/transfers`
+    console.error('The USDT may have moved. Do not send again before you have checked:')
+    console.error(`https://tronscan.org/#/${place}`)
+  }
   process.exitCode = 1
 }

@@ -52,9 +52,12 @@ test('send-usdt.mjs signs with TronWeb and waits for the result', async () => {
   expect(JSON.stringify(log)).not.toContain(TEST_WALLET.privateKey)
 })
 
-test('send-usdt.mjs does not claim that a failed relay moved nothing', async () => {
-  const txHash = 'ef'.repeat(32)
-  const operation = { id: 'x', mode: 'sponsored_broadcast', createdAt: '', status: 'failed', errorCode: 'X', txHash }
+test.each([
+  { errorCode: 'BROADCAST_OUTCOME_UNKNOWN', retryable: false, txHash: null, safe: false },
+  { errorCode: 'X', retryable: false, txHash: 'ef'.repeat(32), safe: false },
+  { errorCode: 'NO_PROVIDER', retryable: true, txHash: null, safe: true },
+])('send-usdt.mjs says whether it is safe to send again: %o', async ({ safe, ...outcome }) => {
+  const operation = { id: 'x', mode: 'sponsored_broadcast', createdAt: '', status: 'failed', ...outcome }
   const api = createServer(async (request, response) => {
     let body = ''
     for await (const chunk of request) body += chunk
@@ -71,8 +74,11 @@ test('send-usdt.mjs does not claim that a failed relay moved nothing', async () 
       TRONERGY_API_URL: `http://127.0.0.1:${(api.address() as AddressInfo).port}`,
     })
     expect(await ended).toBe(1)
-    expect(output.text).toContain('It may still have moved the USDT')
-    expect(output.text).toContain(txHash)
+    expect(output.text).toContain(outcome.errorCode)
+    expect(output.text.includes('It is safe to send again')).toBe(safe)
+    expect(output.text.includes('The USDT may have moved')).toBe(!safe)
+    expect(output.text).not.toContain('Not sent')
+    if (outcome.txHash) expect(output.text).toContain(outcome.txHash)
   } finally {
     api.closeAllConnections()
     api.close()
@@ -116,6 +122,7 @@ test('telegram-bot.mjs answers /price', async () => {
     await until(() => (sent.length >= 2 ? true : undefined))
     expect(sent).toMatchObject([{ chat_id: 7 }, { chat_id: 7, text: 'Send /price for the live price.' }])
     expect(sent[0]?.text).toMatch(/\d+\.\d+ TRX to an address that holds USDT/)
+    expect(sent[0]?.text).toContain('never used on TRON, add 1.000000 TRX once')
     expect((await mock.log()).map(({ path }) => path)).toEqual(['/relayer_tron/public/price-feed'])
   } finally {
     telegram.closeAllConnections()
@@ -147,6 +154,7 @@ describe('payout-server.mjs', () => {
       TRONERGY_WEBHOOK_SECRET: 'whsec_test',
       TRON_NODE: node,
       PORT: String(port),
+      RECEIPT_INTERVAL_MS: '50',
     })
     await until(() => (output.text.includes('Ready') ? true : undefined))
     const url = `http://127.0.0.1:${port}`
@@ -159,16 +167,35 @@ describe('payout-server.mjs', () => {
     const finished = (id: string) =>
       until(async () => {
         const payout = await (await fetch(`${url}/payouts/${id}`, { headers: { authorization } })).json()
-        return ['started', 'sending'].includes(payout.status) ? undefined : payout
+        return ['started', 'sending', 'broadcast'].includes(payout.status) ? undefined : payout
       })
+    const statusOf = (id: string, status: string) =>
+      until(async () => {
+        const payout = await (await fetch(`${url}/payouts/${id}`, { headers: { authorization } })).json()
+        return payout.status === status ? payout : undefined
+      })
+    const chain = (state: object) => fetch(`${node}/__state`, { method: 'POST', body: JSON.stringify(state) })
     const broadcasts = async () => (await fetch(`${node}/__broadcasts`)).json()
-    return { url, output, order, finished, broadcasts, remove: () => rmSync(folder, { recursive: true }) }
+    return {
+      url,
+      output,
+      order,
+      finished,
+      statusOf,
+      chain,
+      broadcasts,
+      remove: () => rmSync(folder, { recursive: true }),
+    }
   }
 
   test('rents, then sends once, and the same ID never pays again', async () => {
-    const { order, finished, broadcasts, output, remove } = await startServer()
+    const { order, finished, statusOf, chain, broadcasts, output, remove } = await startServer()
     const payout = { id: randomUUID(), recipient: RECIPIENT, amount: '1.5' }
     expect((await order(payout)).status).toBe(202)
+    await statusOf(payout.id, 'broadcast')
+    await new Promise((done) => setTimeout(done, 300))
+    await statusOf(payout.id, 'broadcast')
+    await chain({ outcome: 'SUCCESS' })
     const result = await finished(payout.id)
     expect(result, output.text).toMatchObject({ status: 'sent', txID: expect.stringMatching(/^[0-9a-f]{64}$/) })
     const [transaction, ...others] = await broadcasts()
@@ -183,6 +210,15 @@ describe('payout-server.mjs', () => {
     expect((await order({ ...payout, amount: '2' })).status).toBe(409)
     expect(await broadcasts()).toEqual([])
     expect(await mock.log()).toEqual([])
+    remove()
+  })
+
+  test('a transfer that failed on the blockchain is never called sent', async () => {
+    const { order, finished, chain, remove } = await startServer()
+    await chain({ outcome: 'FAILED' })
+    const id = randomUUID()
+    await order({ id, recipient: RECIPIENT, amount: '1' })
+    expect(await finished(id)).toMatchObject({ status: 'check', error: 'OUT_OF_ENERGY' })
     remove()
   })
 

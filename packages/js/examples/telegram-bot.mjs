@@ -31,6 +31,7 @@ async function priceText() {
     'One USDT transfer from a wallet without TRX:',
     `${usdtTransfer?.existingRecipient.totalTrx} TRX to an address that holds USDT`,
     `${usdtTransfer?.newRecipient.totalTrx} TRX to an address that holds no USDT`,
+    `If the sending wallet was never used on TRON, add ${usdtTransfer?.inactiveSenderActivationTrx} TRX once`,
   ].join('\n')
   saved = { text, readAt: Date.now() }
   return text

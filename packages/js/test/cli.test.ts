@@ -21,6 +21,8 @@ test('price shows the prices, for people and as JSON', async () => {
   expect(code).toBe(0)
   expect(stdout).toMatch(/^65,000 energy for 1 hour: \d+\.\d+ TRX$/m)
   expect(stdout).toMatch(/to an address that holds no USDT: \d+\.\d+ TRX/)
+  expect(stdout).toContain('if the sending wallet was never used on TRON: 1.000000 TRX')
+  expect(stdout).not.toContain('everything included')
   const json = JSON.parse((await cli(['price', '--json'])).stdout)
   expect(json.usdtTransfer.senderTrxRequired).toBe('0')
   expect(JSON.parse((await cli(['price', '131000', '--json'])).stdout)).toHaveProperty('priceTrx')
@@ -34,6 +36,11 @@ test('compare can say rent and burn', async () => {
   expect(burn.stdout).toMatch(/^BURN: renting costs/)
   const other = JSON.parse((await cli(['compare', '--other-trx', '0.1', '--json'])).stdout)
   expect(other).toMatchObject({ answer: 'OTHER PROVIDER', otherProviderSun: 100_000 })
+})
+
+test('an empty TRONERGY_API_URL means the normal address', async () => {
+  const { answer } = JSON.parse((await cli(['compare', '--json'], { TRONERGY_API_URL: '' })).stdout)
+  expect(answer).not.toBe('NO PRICE')
 })
 
 test('compare without a price is a failure, not a recommendation', async () => {

@@ -1,6 +1,6 @@
 // The rules and prices behind compare.mjs. `tronergy compare` in packages/js uses this file too.
-const API = process.env.TRONERGY_API_URL ?? 'https://apiv2.tronergy.io/api'
-const TRON_NODE = process.env.TRON_NODE_URL ?? 'https://api.trongrid.io'
+const API = process.env.TRONERGY_API_URL || 'https://apiv2.tronergy.io/api'
+const TRON_NODE = process.env.TRON_NODE_URL || 'https://api.trongrid.io'
 const COLUMNS = ['case', 'last_order', 'missing_energy', 'extra_trx', 'other_provider_trx']
 const SUN = 1_000_000
 

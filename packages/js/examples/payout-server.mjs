@@ -7,10 +7,13 @@
 //   GET  /payouts/<id>
 //
 // Each payout has a file, written before anything is paid. An ID that has a file is never paid again, not even after a
-// crash. Then look at the file: with a `txID` in it, check that transaction on the blockchain first.
+// crash. The status `sent` means that the transfer succeeded on the blockchain and can not be undone any more.
+// `broadcast` means only that a node took it. When a file stays at another status than `sent` or `failed`, look at it:
+// with a `txID` in it, check that transaction on the blockchain first.
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 import express from 'express'
 import { Tronergy, toUsdtUnits, USDT_CONTRACT, verifyWebhook } from 'tronergy'
 import { TronWeb } from 'tronweb'
@@ -24,10 +27,13 @@ const {
   PAYOUT_DIR = 'payouts',
   TRON_NODE = 'https://api.trongrid.io',
   PORT = '3000',
+  RECEIPT_INTERVAL_MS = '5000',
 } = process.env
 if (!PAYOUT_TOKEN) throw new Error('Set PAYOUT_TOKEN to a long random text. Everyone who has it can send your USDT')
 
 const FEE_LIMIT_SUN = 20_000_000
+/** A transfer is final after about a minute. After this time a person has to look. */
+const RECEIPT_TIMEOUT_MS = 600_000
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 const tronergy = new Tronergy({ apiKey: TRONERGY_API_KEY, baseUrl: TRONERGY_API_URL })
 const tronWeb = new TronWeb({ fullHost: TRON_NODE, privateKey: SENDER_PRIVATE_KEY })
@@ -66,14 +72,29 @@ async function pay(payout) {
     sender,
   )
   const signed = await tronWeb.trx.sign(transaction, SENDER_PRIVATE_KEY)
-  await save({ ...payout, status: 'sending', txID: signed.txID })
+  const { txID } = signed
+  await save({ ...payout, status: 'sending', txID })
   const { result, code } = await tronWeb.trx.sendRawTransaction(signed)
-  await save({
-    ...payout,
-    status: result ? 'sent' : 'check',
-    txID: signed.txID,
-    ...(!result && { error: String(code) }),
-  })
+  if (!result) {
+    await save({ ...payout, status: 'check', txID, error: String(code) })
+    return
+  }
+  await save({ ...payout, status: 'broadcast', txID })
+  confirm({ ...payout, txID }, txID).catch((error) => console.error(id, error))
+}
+
+/** Reads the receipt from the final blocks. A transaction in a new block can still disappear. @param {Payout} payout @param {string} txID */
+async function confirm(payout, txID) {
+  const deadline = Date.now() + RECEIPT_TIMEOUT_MS
+  while (Date.now() < deadline) {
+    await sleep(Number(RECEIPT_INTERVAL_MS))
+    const { receipt } = await tronWeb.trx.getTransactionInfo(txID).catch(() => ({ receipt: undefined }))
+    if (!receipt) continue
+    const error = String(receipt.result)
+    await save(error === 'SUCCESS' ? { ...payout, status: 'sent' } : { ...payout, status: 'check', error })
+    return
+  }
+  await save({ ...payout, status: 'check', error: 'NO_RECEIPT' })
 }
 
 /** @param {string} header */
