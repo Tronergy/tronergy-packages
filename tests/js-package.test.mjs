@@ -76,6 +76,18 @@ export const failed = (error: unknown) => error instanceof OperationFailedError 
       .catch(({ stdout }) => assert.fail(`${file}\n${stdout}`))
   await compile('esm.mts', '--module', 'nodenext')
   await compile('common.cts', '--module', 'nodenext')
+  writeFileSync(join(folder, 'exact.mts'), `
+import { Tronergy, type VerifyWebhookInput } from 'tronergy'
+declare const signal: AbortSignal | undefined, text: string | undefined, number: number | undefined
+const tronergy = new Tronergy({ apiKey: text, baseUrl: text, timeoutMs: number, maxRetries: number, fetch: undefined })
+tronergy.balance.get({ signal, timeoutMs: number, maxRetries: number })
+tronergy.operations.wait('id', { signal, timeoutMs: number, intervalMs: number })
+tronergy.energy.rent({ address: 'T', energy: 1, quoteId: text }, { signal })
+export const input: VerifyWebhookInput = { body: '', headers: {}, secret: '', toleranceSeconds: number }
+// @ts-expect-error a key that is undefined would be a second order
+tronergy.energy.rent({ address: 'T', energy: 1 }, { idempotencyKey: text })
+`)
+  await compile('exact.mts', '--module', 'nodenext', '--exactOptionalPropertyTypes')
   await compile('bundled.ts', '--module', 'esnext', '--moduleResolution', 'bundler')
 })
 
