@@ -1,0 +1,23 @@
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "langchain-tronergy"
+version = "0.1.0"
+description = "LangChain tools that tell an agent what a USDT transfer on TRON costs: burning TRX or renting energy."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Tronergy" }]
+requires-python = ">=3.10"
+keywords = ["langchain", "tron", "trc20", "usdt", "tron-energy", "agent-tools"]
+dependencies = ["langchain-core>=0.3,<2"]
+
+[project.urls]
+Homepage = "https://tronergy.io"
+Documentation = "https://docs.tronergy.io"
+Source = "https://github.com/Tronergy/tronergy-packages"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/langchain_tronergy"]
