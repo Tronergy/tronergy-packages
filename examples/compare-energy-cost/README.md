@@ -29,7 +29,7 @@ Small gap: RENT, it saves 0.114 TRX against burning
 
 With `--live`, the example asks a TRON node for the burn price and our public price endpoint for the rental price. The only value from your file that leaves your computer is `missing_energy`. Rows with `unknown` or `delivered` are not priced.
 
-The price endpoint answers for 10,000 to 10,000,000 energy. Outside this range, or when a price cannot be read, the row shows `NO PRICE` and the other rows still run. `NO PRICE` does not mean free. When two options cost the same, the answer is `TIE`.
+The price endpoint answers for 10,000 to 10,000,000 energy. Outside this range, or when a price cannot be read, the row shows `NO PRICE` with the cost of burning, and the other rows still run. If you gave another provider's price and it is below burning, the answer is `OTHER PROVIDER`. `NO PRICE` does not mean free. When two options cost the same, the answer is `TIE`.
 
 ## Why a timeout is not a rejection
 

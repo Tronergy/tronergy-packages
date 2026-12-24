@@ -90,3 +90,15 @@ test('ties do not imply savings', () => {
   assert.equal(decide({...liveRow(65000),other_provider_trx:'1.81'},q,100).answer,'TIE')
   assert.equal(decide(liveRow(65000),{...q,priceSun:'6500000'},100).answer,'TIE')
 })
+
+test('another provider still counts when we have no price', () => {
+  const small = (other_provider_trx) => decide(row({ missing_energy: '5000', other_provider_trx }), undefined, 100)
+  assert.equal(small('0.3').answer, 'OTHER PROVIDER')
+  assert.match(small('0.3').why, /0\.200 TRX less than burning/)
+  assert.equal(small('0.5').answer, 'NO PRICE')
+  assert.match(small('').why, /Burning costs 0\.500 TRX/)
+  assert.equal(decide(row({ missing_energy: '5000', other_provider_trx: '0.3' }), undefined, null).answer, 'NO PRICE')
+})
+test('amounts are not rounded down', () => {
+  assert.match(decide(row({ missing_energy: '64285' }), undefined, 100).why, /6\.4285 TRX/)
+})
