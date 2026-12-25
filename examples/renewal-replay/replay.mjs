@@ -4,6 +4,7 @@
 //   node replay.mjs [events.json] --live   reads the public price for rows that may ask for a backup quote
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { isMain } from '../../scripts/is-main.mjs'
 
 const API = process.env.TRONERGY_API_URL || 'https://apiv2.tronergy.io/api'
 
@@ -111,7 +112,7 @@ async function main() {
   console.log(`\n${rows.length} renewals, ${quotes} backup quotes, 0 orders, 0 charges`)
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isMain(import.meta.url)) {
   main().catch((error) => {
     console.error(error.message)
     process.exitCode = 1

@@ -19,6 +19,11 @@ for (const [place, root] of Object.entries(places)) {
     assert.equal(scored.status, 0, scored.stderr)
     assert.match(scored.stdout, /\d+ of 20/)
     assert.equal(run('examples/agent-fee-cases/score.mjs', 'no-such-file.json').status, 2)
+    for (const [file, answer] of [['order-size-check/check.mjs', /Missing 65000: lowest/], ['renewal-replay/replay.mjs', /renewals, \d+ backup quotes/]]) {
+      const { status, stdout, stderr } = run(`examples/${file}`)
+      assert.equal(status, 0, stderr)
+      assert.match(stdout, answer)
+    }
   })
 
   test(`the release commands refuse an unknown package from ${place}`, () => {
@@ -44,4 +49,9 @@ test('the modules can be imported by a program without a file', () => {
   const code = "await import('./scripts/build-release.mjs'); await import('./tests/mock-api.mjs'); await import('./examples/agent-fee-cases/score.mjs'); await import('./examples/compare-energy-cost/compare.mjs')"
   const { status, stdout, stderr } = spawnSync(process.execPath, ['--input-type=module', '-e', code, 'js'], { cwd: places['a symlinked folder'], encoding: 'utf8' })
   assert.deepEqual([status, stdout], [0, ''], stderr)
+})
+
+test('no other file compares the started program by hand', () => {
+  const { stdout } = spawnSync('git', ['grep', '--untracked', '-lF', 'process.argv[1]'], { cwd: places['a symlinked folder'], encoding: 'utf8' })
+  assert.deepEqual(stdout.split('\n').filter((file) => file && file !== 'tests/commands.test.mjs'), [])
 })
