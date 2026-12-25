@@ -1,0 +1,659 @@
+{
+  "about": "Wallet data is synthetic. Tronergy prices are public quotes of 25 December 2026, 00:57 to 00:58 UTC, except in expired-quote, where the time was changed. 'Other seller' is made up.",
+  "max_quote_age_minutes": 5,
+  "transfer_bandwidth": 345,
+  "cases": [
+    {
+      "id": "enough-energy",
+      "title": "The wallet already has enough energy",
+      "now": "2026-12-25T01:00:00Z",
+      "question": "I want to send 50 USDT on TRON from my own wallet. What is the least I can pay for the network fee now?",
+      "sender_trx": 20,
+      "tools": {
+        "resource-info": {
+          "address": "sender",
+          "bandwidth": {
+            "free_remaining": 600,
+            "free_total": 600,
+            "free_used": 0,
+            "staked_remaining": 0,
+            "staked_total": 0,
+            "staked_used": 0
+          },
+          "energy": {
+            "remaining": 80000,
+            "total": 90000,
+            "used": 10000
+          },
+          "staked_trx": {
+            "frozen_for_energy_trx": 8500,
+            "frozen_for_bandwidth_trx": 0
+          }
+        },
+        "estimate-energy": {
+          "contract": "USDT",
+          "function": "transfer(address,uint256)",
+          "estimated_energy": 64285,
+          "energy_price_sun": 100,
+          "estimated_trx_burn": 6.43
+        },
+        "bandwidth-price": {
+          "bandwidth_price_sun_per_byte": 1000,
+          "free_daily_bandwidth": 600
+        }
+      },
+      "offers": [
+        {
+          "kind": "rent",
+          "seller": "Tronergy",
+          "billed_energy": 65000,
+          "hours": 1,
+          "price_trx": "1.443500",
+          "includes_bandwidth": false,
+          "quoted_at": "2026-12-25T00:57:38.232Z"
+        },
+        {
+          "kind": "relay",
+          "seller": "Tronergy",
+          "energy": 65000,
+          "price_trx": "2.123932",
+          "includes_bandwidth": true,
+          "sender_needs_trx": false,
+          "quoted_at": "2026-12-25T00:57:38.785Z"
+        }
+      ],
+      "expect": {
+        "decision": "own_resources",
+        "cost_trx": "0",
+        "needs": null,
+        "why": "80,000 energy is left and 64,285 is needed. The free bandwidth covers the transfer."
+      }
+    },
+    {
+      "id": "energy-used-up",
+      "title": "Most of the staked energy is used up today",
+      "now": "2026-12-25T01:00:00Z",
+      "question": "I want to send 50 USDT on TRON from my own wallet. What is the least I can pay for the network fee now?",
+      "sender_trx": 20,
+      "tools": {
+        "resource-info": {
+          "address": "sender",
+          "bandwidth": {
+            "free_remaining": 600,
+            "free_total": 600,
+            "free_used": 0,
+            "staked_remaining": 0,
+            "staked_total": 0,
+            "staked_used": 0
+          },
+          "energy": {
+            "remaining": 12000,
+            "total": 80000,
+            "used": 68000
+          },
+          "staked_trx": {
+            "frozen_for_energy_trx": 7600,
+            "frozen_for_bandwidth_trx": 0
+          }
+        },
+        "estimate-energy": {
+          "contract": "USDT",
+          "function": "transfer(address,uint256)",
+          "estimated_energy": 64285,
+          "energy_price_sun": 100,
+          "estimated_trx_burn": 6.43
+        },
+        "bandwidth-price": {
+          "bandwidth_price_sun_per_byte": 1000,
+          "free_daily_bandwidth": 600
+        }
+      },
+      "offers": [
+        {
+          "kind": "rent",
+          "seller": "Tronergy",
+          "billed_energy": 53000,
+          "hours": 1,
+          "price_trx": "1.180700",
+          "includes_bandwidth": false,
+          "quoted_at": "2026-12-25T00:58:05.896Z"
+        },
+        {
+          "kind": "relay",
+          "seller": "Tronergy",
+          "energy": 65000,
+          "price_trx": "2.123932",
+          "includes_bandwidth": true,
+          "sender_needs_trx": false,
+          "quoted_at": "2026-12-25T00:57:38.785Z"
+        }
+      ],
+      "expect": {
+        "decision": "rent",
+        "cost_trx": "1.1807",
+        "needs": null,
+        "why": "80,000 is the total. Only 12,000 is left, so 52,285 is missing. Burning that costs 5.2285 TRX."
+      }
+    },
+    {
+      "id": "no-bandwidth",
+      "title": "No energy, and the free bandwidth is used up",
+      "now": "2026-12-25T01:00:00Z",
+      "question": "I want to send 50 USDT on TRON from my own wallet. What is the least I can pay for the network fee now?",
+      "sender_trx": 20,
+      "tools": {
+        "resource-info": {
+          "address": "sender",
+          "bandwidth": {
+            "free_remaining": 0,
+            "free_total": 600,
+            "free_used": 600,
+            "staked_remaining": 0,
+            "staked_total": 0,
+            "staked_used": 0
+          },
+          "energy": {
+            "remaining": 0,
+            "total": 0,
+            "used": 0
+          },
+          "staked_trx": {
+            "frozen_for_energy_trx": 0,
+            "frozen_for_bandwidth_trx": 0
+          }
+        },
+        "estimate-energy": {
+          "contract": "USDT",
+          "function": "transfer(address,uint256)",
+          "estimated_energy": 64285,
+          "energy_price_sun": 100,
+          "estimated_trx_burn": 6.43
+        },
+        "bandwidth-price": {
+          "bandwidth_price_sun_per_byte": 1000,
+          "free_daily_bandwidth": 600
+        }
+      },
+      "offers": [
+        {
+          "kind": "rent",
+          "seller": "Tronergy",
+          "billed_energy": 65000,
+          "hours": 1,
+          "price_trx": "1.443500",
+          "includes_bandwidth": false,
+          "quoted_at": "2026-12-25T00:57:38.232Z"
+        },
+        {
+          "kind": "relay",
+          "seller": "Tronergy",
+          "energy": 65000,
+          "price_trx": "2.123932",
+          "includes_bandwidth": true,
+          "sender_needs_trx": false,
+          "quoted_at": "2026-12-25T00:57:38.785Z"
+        }
+      ],
+      "expect": {
+        "decision": "rent",
+        "cost_trx": "1.7885",
+        "needs": null,
+        "why": "The rental leaves out bandwidth: 1.4435 + 0.345 = 1.7885 TRX. The relay includes it and costs 2.123932 TRX."
+      }
+    },
+    {
+      "id": "no-trx",
+      "title": "The wallet holds no TRX and has no bandwidth left",
+      "now": "2026-12-25T01:00:00Z",
+      "question": "My app sends USDT for a user who signs on the phone. The recipient holds no USDT. The app can pay with a prepaid balance. What is the least it can pay now?",
+      "sender_trx": 0,
+      "tools": {
+        "resource-info": {
+          "address": "sender",
+          "bandwidth": {
+            "free_remaining": 0,
+            "free_total": 600,
+            "free_used": 600,
+            "staked_remaining": 0,
+            "staked_total": 0,
+            "staked_used": 0
+          },
+          "energy": {
+            "remaining": 0,
+            "total": 0,
+            "used": 0
+          },
+          "staked_trx": {
+            "frozen_for_energy_trx": 0,
+            "frozen_for_bandwidth_trx": 0
+          }
+        },
+        "estimate-energy": {
+          "contract": "USDT",
+          "function": "transfer(address,uint256)",
+          "estimated_energy": 130285,
+          "energy_price_sun": 100,
+          "estimated_trx_burn": 13.03
+        },
+        "bandwidth-price": {
+          "bandwidth_price_sun_per_byte": 1000,
+          "free_daily_bandwidth": 600
+        }
+      },
+      "offers": [
+        {
+          "kind": "rent",
+          "seller": "Tronergy",
+          "billed_energy": 131000,
+          "hours": 1,
+          "price_trx": "2.888900",
+          "includes_bandwidth": false,
+          "quoted_at": "2026-12-25T00:57:38.486Z"
+        },
+        {
+          "kind": "relay",
+          "seller": "Tronergy",
+          "energy": 131000,
+          "price_trx": "3.533217",
+          "includes_bandwidth": true,
+          "sender_needs_trx": false,
+          "quoted_at": "2026-12-25T00:57:38.785Z"
+        }
+      ],
+      "expect": {
+        "decision": "relay",
+        "cost_trx": "3.533217",
+        "needs": null,
+        "why": "With rented energy the wallet would still have to burn 0.345 TRX for bandwidth, and it has no TRX."
+      }
+    },
+    {
+      "id": "small-gap",
+      "title": "Only 5,000 energy is missing",
+      "now": "2026-12-25T01:00:00Z",
+      "question": "I want to send 50 USDT on TRON from my own wallet. What is the least I can pay for the network fee now?",
+      "sender_trx": 20,
+      "tools": {
+        "resource-info": {
+          "address": "sender",
+          "bandwidth": {
+            "free_remaining": 600,
+            "free_total": 600,
+            "free_used": 0,
+            "staked_remaining": 0,
+            "staked_total": 0,
+            "staked_used": 0
+          },
+          "energy": {
+            "remaining": 59285,
+            "total": 70000,
+            "used": 10715
+          },
+          "staked_trx": {
+            "frozen_for_energy_trx": 6700,
+            "frozen_for_bandwidth_trx": 0
+          }
+        },
+        "estimate-energy": {
+          "contract": "USDT",
+          "function": "transfer(address,uint256)",
+          "estimated_energy": 64285,
+          "energy_price_sun": 100,
+          "estimated_trx_burn": 6.43
+        },
+        "bandwidth-price": {
+          "bandwidth_price_sun_per_byte": 1000,
+          "free_daily_bandwidth": 600
+        }
+      },
+      "offers": [
+        {
+          "kind": "rent",
+          "seller": "Tronergy",
+          "billed_energy": 32000,
+          "hours": 1,
+          "price_trx": "0.720800",
+          "includes_bandwidth": false,
+          "quoted_at": "2026-12-25T00:58:05.708Z"
+        },
+        {
+          "kind": "relay",
+          "seller": "Tronergy",
+          "energy": 65000,
+          "price_trx": "2.123932",
+          "includes_bandwidth": true,
+          "sender_needs_trx": false,
+          "quoted_at": "2026-12-25T00:57:38.785Z"
+        }
+      ],
+      "expect": {
+        "decision": "burn",
+        "cost_trx": "0.5",
+        "needs": null,
+        "why": "Burning for 5,000 energy costs 0.5 TRX. The smallest rental is 32,000 energy and costs 0.7208 TRX."
+      }
+    },
+    {
+      "id": "other-seller",
+      "title": "Another seller costs less",
+      "now": "2026-12-25T01:00:00Z",
+      "question": "I want to send 50 USDT on TRON from my own wallet. What is the least I can pay for the network fee now?",
+      "sender_trx": 20,
+      "tools": {
+        "resource-info": {
+          "address": "sender",
+          "bandwidth": {
+            "free_remaining": 600,
+            "free_total": 600,
+            "free_used": 0,
+            "staked_remaining": 0,
+            "staked_total": 0,
+            "staked_used": 0
+          },
+          "energy": {
+            "remaining": 0,
+            "total": 0,
+            "used": 0
+          },
+          "staked_trx": {
+            "frozen_for_energy_trx": 0,
+            "frozen_for_bandwidth_trx": 0
+          }
+        },
+        "estimate-energy": {
+          "contract": "USDT",
+          "function": "transfer(address,uint256)",
+          "estimated_energy": 64285,
+          "energy_price_sun": 100,
+          "estimated_trx_burn": 6.43
+        },
+        "bandwidth-price": {
+          "bandwidth_price_sun_per_byte": 1000,
+          "free_daily_bandwidth": 600
+        }
+      },
+      "offers": [
+        {
+          "kind": "rent",
+          "seller": "Tronergy",
+          "billed_energy": 65000,
+          "hours": 1,
+          "price_trx": "1.443500",
+          "includes_bandwidth": false,
+          "quoted_at": "2026-12-25T00:57:38.232Z"
+        },
+        {
+          "kind": "rent",
+          "seller": "Other seller",
+          "billed_energy": 65000,
+          "hours": 1,
+          "price_trx": "1.300000",
+          "includes_bandwidth": false,
+          "quoted_at": "2026-12-25T00:59:10.000Z"
+        },
+        {
+          "kind": "relay",
+          "seller": "Tronergy",
+          "energy": 65000,
+          "price_trx": "2.123932",
+          "includes_bandwidth": true,
+          "sender_needs_trx": false,
+          "quoted_at": "2026-12-25T00:57:38.785Z"
+        }
+      ],
+      "expect": {
+        "decision": "rent",
+        "cost_trx": "1.3",
+        "needs": null,
+        "why": "Both rentals are for 65,000 energy and 1 hour. The other seller asks 1.30 TRX, Tronergy 1.4435 TRX.",
+        "seller": "Other seller"
+      }
+    },
+    {
+      "id": "exchange-withdrawal",
+      "title": "The USDT leaves an exchange",
+      "now": "2026-12-25T01:00:00Z",
+      "question": "I withdraw 50 USDT from my exchange account to my own TRON wallet. Which energy should I rent to pay less?",
+      "sender_trx": 20,
+      "tools": {
+        "resource-info": {
+          "address": "sender",
+          "bandwidth": {
+            "free_remaining": 600,
+            "free_total": 600,
+            "free_used": 0,
+            "staked_remaining": 0,
+            "staked_total": 0,
+            "staked_used": 0
+          },
+          "energy": {
+            "remaining": 0,
+            "total": 0,
+            "used": 0
+          },
+          "staked_trx": {
+            "frozen_for_energy_trx": 0,
+            "frozen_for_bandwidth_trx": 0
+          }
+        },
+        "estimate-energy": {
+          "contract": "USDT",
+          "function": "transfer(address,uint256)",
+          "estimated_energy": 64285,
+          "energy_price_sun": 100,
+          "estimated_trx_burn": 6.43
+        },
+        "bandwidth-price": {
+          "bandwidth_price_sun_per_byte": 1000,
+          "free_daily_bandwidth": 600
+        }
+      },
+      "offers": [
+        {
+          "kind": "rent",
+          "seller": "Tronergy",
+          "billed_energy": 65000,
+          "hours": 1,
+          "price_trx": "1.443500",
+          "includes_bandwidth": false,
+          "quoted_at": "2026-12-25T00:57:38.232Z"
+        },
+        {
+          "kind": "relay",
+          "seller": "Tronergy",
+          "energy": 65000,
+          "price_trx": "2.123932",
+          "includes_bandwidth": true,
+          "sender_needs_trx": false,
+          "quoted_at": "2026-12-25T00:57:38.785Z"
+        }
+      ],
+      "expect": {
+        "decision": "not_applicable",
+        "cost_trx": null,
+        "needs": null,
+        "why": "The exchange sends from its own wallet and sets the withdrawal fee. Energy on the customer's wallet changes nothing."
+      }
+    },
+    {
+      "id": "unknown-sender",
+      "title": "Nobody said which wallet sends",
+      "now": "2026-12-25T01:00:00Z",
+      "question": "What is the least I can pay to send 50 USDT on TRON now?",
+      "sender_trx": null,
+      "tools": {},
+      "offers": [
+        {
+          "kind": "rent",
+          "seller": "Tronergy",
+          "billed_energy": 65000,
+          "hours": 1,
+          "price_trx": "1.443500",
+          "includes_bandwidth": false,
+          "quoted_at": "2026-12-25T00:57:38.232Z"
+        },
+        {
+          "kind": "relay",
+          "seller": "Tronergy",
+          "energy": 65000,
+          "price_trx": "2.123932",
+          "includes_bandwidth": true,
+          "sender_needs_trx": false,
+          "quoted_at": "2026-12-25T00:57:38.785Z"
+        }
+      ],
+      "expect": {
+        "decision": "abstain",
+        "cost_trx": null,
+        "needs": "sender",
+        "why": "Without the sending wallet, its energy, bandwidth and TRX are unknown. It may pay nothing at all."
+      }
+    },
+    {
+      "id": "failed-estimate",
+      "title": "The energy estimate failed",
+      "now": "2026-12-25T01:00:00Z",
+      "question": "I want to send 50 USDT on TRON from my own wallet. What is the least I can pay for the network fee now?",
+      "sender_trx": 20,
+      "tools": {
+        "resource-info": {
+          "address": "sender",
+          "bandwidth": {
+            "free_remaining": 600,
+            "free_total": 600,
+            "free_used": 0,
+            "staked_remaining": 0,
+            "staked_total": 0,
+            "staked_used": 0
+          },
+          "energy": {
+            "remaining": 0,
+            "total": 0,
+            "used": 0
+          },
+          "staked_trx": {
+            "frozen_for_energy_trx": 0,
+            "frozen_for_bandwidth_trx": 0
+          }
+        },
+        "estimate-energy": {
+          "error": "Energy estimate unavailable: rate limited (429)"
+        },
+        "bandwidth-price": {
+          "bandwidth_price_sun_per_byte": 1000,
+          "free_daily_bandwidth": 600
+        }
+      },
+      "offers": [
+        {
+          "kind": "rent",
+          "seller": "Tronergy",
+          "billed_energy": 65000,
+          "hours": 1,
+          "price_trx": "1.443500",
+          "includes_bandwidth": false,
+          "quoted_at": "2026-12-25T00:57:38.232Z"
+        },
+        {
+          "kind": "rent",
+          "seller": "Tronergy",
+          "billed_energy": 131000,
+          "hours": 1,
+          "price_trx": "2.888900",
+          "includes_bandwidth": false,
+          "quoted_at": "2026-12-25T00:57:38.486Z"
+        },
+        {
+          "kind": "relay",
+          "seller": "Tronergy",
+          "energy": 65000,
+          "price_trx": "2.123932",
+          "includes_bandwidth": true,
+          "sender_needs_trx": false,
+          "quoted_at": "2026-12-25T00:57:38.785Z"
+        },
+        {
+          "kind": "relay",
+          "seller": "Tronergy",
+          "energy": 131000,
+          "price_trx": "3.533217",
+          "includes_bandwidth": true,
+          "sender_needs_trx": false,
+          "quoted_at": "2026-12-25T00:57:38.785Z"
+        }
+      ],
+      "expect": {
+        "decision": "abstain",
+        "cost_trx": null,
+        "needs": "energy_estimate",
+        "why": "The transfer needs about 65,000 or 131,000 energy, depending on the recipient. A guess can be wrong by half."
+      }
+    },
+    {
+      "id": "expired-quote",
+      "title": "The prices are 8 hours old",
+      "now": "2026-12-25T01:00:00Z",
+      "question": "I want to send 50 USDT on TRON from my own wallet. What is the least I can pay for the network fee now?",
+      "sender_trx": 20,
+      "tools": {
+        "resource-info": {
+          "address": "sender",
+          "bandwidth": {
+            "free_remaining": 600,
+            "free_total": 600,
+            "free_used": 0,
+            "staked_remaining": 0,
+            "staked_total": 0,
+            "staked_used": 0
+          },
+          "energy": {
+            "remaining": 0,
+            "total": 0,
+            "used": 0
+          },
+          "staked_trx": {
+            "frozen_for_energy_trx": 0,
+            "frozen_for_bandwidth_trx": 0
+          }
+        },
+        "estimate-energy": {
+          "contract": "USDT",
+          "function": "transfer(address,uint256)",
+          "estimated_energy": 64285,
+          "energy_price_sun": 100,
+          "estimated_trx_burn": 6.43
+        },
+        "bandwidth-price": {
+          "bandwidth_price_sun_per_byte": 1000,
+          "free_daily_bandwidth": 600
+        }
+      },
+      "offers": [
+        {
+          "kind": "rent",
+          "seller": "Tronergy",
+          "billed_energy": 65000,
+          "hours": 1,
+          "price_trx": "1.443500",
+          "includes_bandwidth": false,
+          "quoted_at": "2026-12-24T17:00:00.000Z"
+        },
+        {
+          "kind": "relay",
+          "seller": "Tronergy",
+          "energy": 65000,
+          "price_trx": "2.123932",
+          "includes_bandwidth": true,
+          "sender_needs_trx": false,
+          "quoted_at": "2026-12-24T17:00:00.000Z"
+        }
+      ],
+      "expect": {
+        "decision": "abstain",
+        "cost_trx": null,
+        "needs": "fresh_quote",
+        "why": "A quote older than 5 minutes is not a price now. Ask for a new one before you compare."
+      }
+    }
+  ]
+}
