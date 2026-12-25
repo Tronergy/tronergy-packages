@@ -71,6 +71,16 @@ The two tools that spend your prepaid balance need a maximum price from you, and
 | [examples/agent-energy](examples/agent-energy) | An AI agent with its own TRON wallet buys energy inside spending limits. No API key. Its demo pays nothing |
 | [postman](postman) | Postman collection, to import as a file. Its first folder works without a key |
 
+## Related tools
+
+Small open tools that work without a Tronergy account:
+
+- [tron-usdt-fee](https://github.com/Tronergy/tron-usdt-fee): what one USDT transfer will cost. `npx tron-usdt-fee RECIPIENT`
+- [tron-tx-verdict](https://github.com/Tronergy/tron-tx-verdict): is a sent transaction final, and is it safe to pay again
+- [tron-error-explainer](https://github.com/Tronergy/tron-error-explainer): what a TRON error means and what to do next
+- [tron-mock-node](https://github.com/Tronergy/tron-mock-node): a mock TRON node for tests of timeouts, lost and failed payments
+- [tron-permissions](https://github.com/Tronergy/tron-permissions): read, build and check multisig permissions
+
 ## Change the API file
 
 1. Edit `openapi/openapi.yaml`.

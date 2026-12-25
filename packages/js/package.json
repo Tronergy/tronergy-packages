@@ -10,6 +10,7 @@
     "url": "git+https://github.com/Tronergy/tronergy-packages.git",
     "directory": "packages/js"
   },
+  "bugs": "https://github.com/Tronergy/tronergy-packages/issues",
   "keywords": [
     "tron",
     "trc20",
@@ -20,6 +21,9 @@
     "out-of-energy",
     "energy",
     "gasless",
+    "usdt-fee",
+    "tron-api",
+    "tron-sdk",
     "sdk",
     "trx"
   ],

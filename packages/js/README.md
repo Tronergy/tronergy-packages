@@ -260,6 +260,16 @@ Changes in behaviour:
 
 All changes: [CHANGELOG.md](https://github.com/Tronergy/tronergy-packages/blob/main/packages/js/CHANGELOG.md)
 
+## Related tools
+
+Small open tools that work without a Tronergy account:
+
+- [tron-usdt-fee](https://github.com/Tronergy/tron-usdt-fee): what one USDT transfer will cost. `npx tron-usdt-fee RECIPIENT`
+- [tron-tx-verdict](https://github.com/Tronergy/tron-tx-verdict): is a sent transaction final, and is it safe to pay again
+- [tron-error-explainer](https://github.com/Tronergy/tron-error-explainer): what a TRON error means and what to do next
+- [tron-mock-node](https://github.com/Tronergy/tron-mock-node): a mock TRON node for tests of timeouts, lost and failed payments
+- [tron-permissions](https://github.com/Tronergy/tron-permissions): read, build and check multisig permissions
+
 ## More
 
 [Quickstart](https://docs.tronergy.io/docs/quickstart?utm_source=npm&utm_medium=package&utm_campaign=js-sdk) · [All guides](https://docs.tronergy.io/?utm_source=npm&utm_medium=package&utm_campaign=js-sdk) · [Report a problem](https://github.com/Tronergy/tronergy-packages/issues)
