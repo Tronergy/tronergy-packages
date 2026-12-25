@@ -132,8 +132,10 @@ before(async () => {
   await docker('stop', container)
   await docker('rm', '-f', container)
 })
-after(() => {
+after(async () => {
   server.close()
+  // On Linux the files belong to the user of the container, so only a container may delete them.
+  await new Promise((done) => execFile('docker', ['run', '--rm', '--user', '0', '-v', `${folder}:/data`, '--entrypoint', 'find', IMAGE, '/data', '-mindepth', '1', '-delete'], done))
   rmSync(folder, { recursive: true, force: true })
 })
 
