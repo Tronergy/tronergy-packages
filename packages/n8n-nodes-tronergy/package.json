@@ -4,7 +4,7 @@
   "description": "n8n node for TRON energy: read the live price without a key and rent energy before USDT (TRC-20) payouts, so they burn less TRX.",
   "license": "MIT",
   "author": { "name": "Tronergy", "email": "tronergy.io@gmail.com", "url": "https://tronergy.io" },
-  "homepage": "https://docs.tronergy.io",
+  "homepage": "https://tronergy.io",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Tronergy/tronergy-packages.git",

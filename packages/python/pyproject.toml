@@ -29,7 +29,7 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://docs.tronergy.io"
+Homepage = "https://tronergy.io"
 Documentation = "https://docs.tronergy.io"
 Source = "https://github.com/Tronergy/tronergy-packages"
 Issues = "https://github.com/Tronergy/tronergy-packages/issues"
