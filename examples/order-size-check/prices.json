@@ -1,0 +1,138 @@
+{
+ "readAt": "2026-12-25T01:35:24Z",
+ "burnSun": 100,
+ "quotes": {
+  "5000": {
+   "account": {
+    "ok": false,
+    "error": "Invalid query parameters"
+   },
+   "shop": {
+    "ok": false,
+    "error": "ENERGY_AMOUNT_BELOW_MINIMUM",
+    "message": "Minimum order is 65000 energy"
+   }
+  },
+  "32000": {
+   "account": {
+    "ok": true,
+    "currency": "TRX",
+    "energy": 32000,
+    "billedEnergy": 32000,
+    "priceTrx": "0.720800",
+    "priceSun": "720800",
+    "sunPerEnergy": 22.525,
+    "quotedAt": "2026-12-25T01:32:33.975Z"
+   },
+   "shop": {
+    "ok": false,
+    "error": "ENERGY_AMOUNT_BELOW_MINIMUM",
+    "message": "Minimum order is 65000 energy"
+   }
+  },
+  "40500": {
+   "account": {
+    "ok": true,
+    "currency": "TRX",
+    "energy": 41000,
+    "billedEnergy": 41000,
+    "priceTrx": "0.917900",
+    "priceSun": "917900",
+    "sunPerEnergy": 22.3878,
+    "quotedAt": "2026-12-25T01:32:58.580Z"
+   },
+   "shop": {
+    "ok": false,
+    "error": "ENERGY_AMOUNT_BELOW_MINIMUM",
+    "message": "Minimum order is 65000 energy"
+   }
+  },
+  "65000": {
+   "account": {
+    "ok": true,
+    "currency": "TRX",
+    "energy": 65000,
+    "billedEnergy": 65000,
+    "priceTrx": "1.443500",
+    "priceSun": "1443500",
+    "sunPerEnergy": 22.2077,
+    "quotedAt": "2026-12-25T01:32:54.367Z"
+   },
+   "shop": {
+    "ok": true,
+    "energyAmount": 65000,
+    "durationSeconds": 3600,
+    "amountSun": "1450000",
+    "amountTrx": "1.450000",
+    "maxAmountSun": "1499999",
+    "maxAmountTrx": "1.499999"
+   }
+  },
+  "131000": {
+   "account": {
+    "ok": true,
+    "currency": "TRX",
+    "energy": 131000,
+    "billedEnergy": 131000,
+    "priceTrx": "2.888900",
+    "priceSun": "2888900",
+    "sunPerEnergy": 22.0527,
+    "quotedAt": "2026-12-25T01:33:26.232Z"
+   },
+   "shop": {
+    "ok": true,
+    "energyAmount": 131000,
+    "durationSeconds": 3600,
+    "amountSun": "2890000",
+    "amountTrx": "2.890000",
+    "maxAmountSun": "2939999",
+    "maxAmountTrx": "2.939999"
+   }
+  },
+  "200000": {
+   "account": {
+    "ok": true,
+    "currency": "TRX",
+    "energy": 200000,
+    "billedEnergy": 200000,
+    "priceTrx": "4.400000",
+    "priceSun": "4400000",
+    "sunPerEnergy": 22,
+    "quotedAt": "2026-12-25T01:34:11.753Z"
+   },
+   "shop": {
+    "ok": false,
+    "error": "ENERGY_AMOUNT_ABOVE_MAXIMUM",
+    "message": "Maximum order is 131000 energy"
+   }
+  },
+  "1500000": {
+   "account": {
+    "ok": true,
+    "currency": "TRX",
+    "energy": 1500000,
+    "billedEnergy": 1500000,
+    "priceTrx": "33.574400",
+    "priceSun": "33574400",
+    "sunPerEnergy": 22.3829,
+    "quotedAt": "2026-12-25T01:34:36.332Z"
+   },
+   "shop": {
+    "ok": false,
+    "error": "ENERGY_AMOUNT_ABOVE_MAXIMUM",
+    "message": "Maximum order is 131000 energy"
+   }
+  },
+  "10000001": {
+   "account": {
+    "ok": false,
+    "error": "Invalid query parameters"
+   },
+   "shop": {
+    "ok": false,
+    "error": "ENERGY_AMOUNT_ABOVE_MAXIMUM",
+    "message": "Maximum order is 131000 energy"
+   }
+  }
+ }
+}

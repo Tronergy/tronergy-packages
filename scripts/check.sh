@@ -58,6 +58,12 @@ node --test tests/compare-energy-cost.test.mjs
 echo '== Fee cases for wallet agents'
 node --test tests/agent-fee-cases.test.mjs
 
+echo '== Renewal replay and order sizes'
+node --test tests/renewal-replay.test.mjs tests/order-size-check.test.mjs
+
+echo '== Go provider contract'
+docker run --rm --network none -v "$PWD:/work:ro" -w /work/examples/go-energy-provider golang:1.25-alpine go test ./...
+
 echo '== Payout recipes'
 node --test tests/payout.test.mjs
 
