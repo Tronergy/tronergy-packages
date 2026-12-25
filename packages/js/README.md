@@ -2,7 +2,7 @@
 
 Rent TRON energy before a USDT (TRC-20) transfer, or send USDT from a wallet that holds no TRX.
 
-Tronergy is a paid service that sells TRON energy. Reading prices is free and needs no account. Everything else runs on TRON mainnet with real funds. There is no test network.
+[Tronergy](https://tronergy.io) is a paid service that sells TRON energy. Reading prices is free and needs no account. Everything else runs on TRON mainnet with real funds. There is no test network.
 
 ## See a price now
 

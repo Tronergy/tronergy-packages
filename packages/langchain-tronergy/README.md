@@ -1,6 +1,6 @@
 # langchain-tronergy
 
-Two LangChain tools that compare the energy cost of a USDT (TRC-20) transfer on TRON: burning TRX or renting energy from Tronergy. They only read public prices. They need no API key and cannot send or order anything.
+Two LangChain tools that compare the energy cost of a USDT (TRC-20) transfer on TRON: burning TRX or renting energy from [Tronergy](https://tronergy.io). They only read public prices. They need no API key and cannot send or order anything.
 
 ## Install
 

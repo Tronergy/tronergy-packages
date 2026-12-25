@@ -1,6 +1,6 @@
 # n8n-nodes-tronergy
 
-Rent TRON energy from an n8n workflow, so USDT (TRC-20) payouts burn less TRX.
+Rent TRON energy from [Tronergy](https://tronergy.io) in an n8n workflow, so USDT (TRC-20) payouts burn less TRX.
 
 This node never asks for a private key. It rents energy to an address you choose, and you send the USDT with your own wallet or payout system.
 

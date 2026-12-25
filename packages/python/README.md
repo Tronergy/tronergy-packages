@@ -1,6 +1,6 @@
 # Tronergy SDK for Python
 
-Rent TRON energy and send USDT (TRC-20) from wallets that hold no TRX.
+Rent TRON energy and send USDT (TRC-20) from wallets that hold no TRX, with [Tronergy](https://tronergy.io).
 
 - Read the live price without an API key
 - Get a quote before you send
