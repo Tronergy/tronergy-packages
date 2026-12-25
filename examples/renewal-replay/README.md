@@ -36,6 +36,6 @@ Customer has no balance: not-energy, STOP
 
 Save the intent before you send the request. Then a crash leaves a journal without an answer, and the next run looks it up. "Not found" is not a proof: the order may only be late. The [tests](../../tests/renewal-replay.test.mjs) crash the worker at each step.
 
-The codes at the top of `replay.mjs` are an example. Replace them with the codes of your service. With `--live`, the only value that leaves your computer is the energy amount.
+The codes at the top of `replay.mjs` are an example. Replace them with the codes of your service. `max_sun` is your price limit in SUN. Without a whole number above 0 the answer is `WAIT`. With `--live`, the only value that leaves your computer is the energy amount.
 
 We are Tronergy, an energy provider. The rule is the same for any provider. The code that places orders is in our guide [Add a second energy provider](https://docs.tronergy.io/docs/guides/second-provider).

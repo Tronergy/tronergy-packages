@@ -53,6 +53,7 @@ export async function decide(row, quote) {
   const state = stateOf(row.journal)
   if (state === 'new') return { state, next: 'START', quote: null }
   if (state !== 'unsent') return { state, next: NEXT[state], quote: null }
+  if (!Number.isSafeInteger(row.max_sun) || row.max_sun <= 0) return { state, next: 'WAIT', quote: null, why: 'max_sun must be a whole number above 0' }
   const answer = await quote(row.energy).catch(() => null)
   const price = Number(answer?.priceSun)
   if (answer?.ok !== true || answer.currency !== 'TRX' || !Number.isSafeInteger(price) || price <= 0 || !(answer.billedEnergy >= row.energy)) {

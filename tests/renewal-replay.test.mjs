@@ -51,6 +51,20 @@ test('a missing, unusable or too high backup price leads to waiting', async () =
   assert.equal((await decide(unsentRow({ max_sun: 1 }), async () => savedQuote)).next, 'WAIT')
 })
 
+test('without a usable limit the next step is to wait, and no price is asked', async () => {
+  const none = unsentRow()
+  delete none.max_sun
+  const rows = [none, ...[null, '9138180', 'x', '', NaN, Infinity, -1, 0].map((max_sun) => unsentRow({ max_sun }))]
+  for (const row of rows) {
+    let asked = 0
+    const result = await decide(row, async () => {
+      asked += 1
+      return savedQuote
+    })
+    assert.deepEqual([result.next, asked], ['WAIT', 0], `max_sun: ${row.max_sun} (${typeof row.max_sun})`)
+  }
+})
+
 test('only the energy amount reaches the price source', async () => {
   const seen = []
   await decide(unsentRow({ subscription: 'secret-token', customer: 'secret-name' }), async (...args) => {
