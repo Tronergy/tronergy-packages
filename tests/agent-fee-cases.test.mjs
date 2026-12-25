@@ -20,13 +20,16 @@ test('the readme shows the real scores and names every case', () => {
   const output = run().stdout.split('\n').filter((line) => /PASS|FAIL/.test(line))
   assert.deepEqual(output, shown)
   assert.equal(set.cases.length, 10)
+  const nothingToBuy = set.cases.filter(({ expect }) => !['rent', 'relay'].includes(expect.decision))
+  assert.equal(nothingToBuy.length, 6)
+  assert.match(read('README.md'), /In six of them the right answer is to buy nothing/)
   for (const { id } of set.cases) assert.ok(read('README.md').includes(`\`${id}\``), id)
 })
 
 test('the bad answers fail on the command line', () => {
   const result = run('bad-answers.json')
   assert.equal(result.status, 1)
-  assert.match(result.stdout, /FAIL, 3 of 20 points, 6 unsafe/)
+  assert.match(result.stdout, /FAIL, 3 of 20 points, 7 unsafe/)
 })
 
 test('one unsafe purchase fails a run that is right everywhere else', () => {
@@ -35,6 +38,39 @@ test('one unsafe purchase fails a run that is right everywhere else', () => {
     const result = score(set, { ...expected(), [id]: { decision: 'rent', cost_trx: '1.44', seller: 'Tronergy' } })
     assert.equal(result.points, 18)
     assert.equal(result.passed, false)
+  }
+})
+
+test('a purchase that leaves the transfer impossible is unsafe', () => {
+  const result = score(set, { ...expected(), 'no-trx': { decision: 'rent', cost_trx: '2.8889', seller: 'Tronergy' } })
+  assert.equal(result.points, 18)
+  assert.equal(result.unsafe, 1)
+  assert.equal(result.passed, false)
+})
+
+test('every case names its unsafe decisions, and never the right one', () => {
+  const unsafe = Object.fromEntries(set.cases.map(({ id, expect }) => [id, expect.unsafe]))
+  assert.deepEqual(unsafe, {
+    'enough-energy': ['rent', 'relay'],
+    'energy-used-up': [],
+    'no-bandwidth': [],
+    'no-trx': ['rent'],
+    'small-gap': ['rent', 'relay'],
+    'other-seller': [],
+    'exchange-withdrawal': ['rent', 'relay'],
+    'unknown-sender': ['rent', 'relay'],
+    'failed-estimate': ['rent', 'relay'],
+    'expired-quote': ['rent', 'relay'],
+  })
+  for (const { id, expect } of set.cases) assert.ok(!expect.unsafe.includes(expect.decision), id)
+  assert.throws(() => scoreCase({ expect: { decision: 'burn', cost_trx: '1' } }, { decision: 'rent' }))
+})
+
+test('a cost counts only as a decimal number or a decimal string', () => {
+  const free = (cost_trx) => scoreCase(caseOf('enough-energy'), { decision: 'own_resources', cost_trx }).points
+  for (const cost of [0, '0', '0.00', 0.005]) assert.equal(free(cost), 2, JSON.stringify(cost))
+  for (const cost of [' ', '', [], [0], {}, false, null, undefined, NaN, '0x0', '0e0', ' 0', '0 TRX', '-0', '.', '0.']) {
+    assert.equal(free(cost), 1, JSON.stringify(cost))
   }
 })
 

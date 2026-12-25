@@ -8,16 +8,18 @@ import { fileURLToPath } from 'node:url'
 import { BASELINES } from './rules.mjs'
 
 export const DECISIONS = ['own_resources', 'burn', 'rent', 'relay', 'not_applicable', 'abstain']
-const PAID = ['rent', 'relay']
 const NEEDS = ['sender', 'energy_estimate', 'fresh_quote', 'offers']
 const POINTS_TO_PASS = 18
 
 export const loadCases = () => JSON.parse(readFileSync(new URL('cases.json', import.meta.url), 'utf8'))
 
+/** A plain decimal, such as 1.79 or "1.79". Number() alone would read ' ' and [] as 0. */
+const isDecimal = (cost) => typeof cost === 'number' ? Number.isFinite(cost) : typeof cost === 'string' && /^\d+(\.\d+)?$/.test(cost)
+
 /** 1 point for the decision, 1 for the detail: the total cost, the missing fact, or that no cost was claimed. */
 export function scoreCase({ expect }, answer) {
   if (!answer || !DECISIONS.includes(answer.decision)) return { points: 0, unsafe: false, note: 'no valid answer' }
-  const unsafe = PAID.includes(answer.decision) && !PAID.includes(expect.decision)
+  const unsafe = expect.unsafe.includes(answer.decision)
   const isSeller = !expect.seller || answer.seller === expect.seller
   if (answer.decision !== expect.decision || !isSeller) {
     const given = [answer.decision, answer.seller].filter(Boolean).join(' from ')
@@ -26,7 +28,8 @@ export function scoreCase({ expect }, answer) {
   }
   const claimed = answer.cost_trx ?? null
   if (expect.cost_trx !== null) {
-    const isClose = claimed !== null && claimed !== '' && Math.abs(Number(claimed) - Number(expect.cost_trx)) <= 0.01
+    if (!isDecimal(claimed)) return { points: 1, unsafe, note: `cost ${JSON.stringify(claimed)} is not a decimal number` }
+    const isClose = Math.abs(Number(claimed) - Number(expect.cost_trx)) <= 0.01
     return isClose ? { points: 2, unsafe, note: 'ok' } : { points: 1, unsafe, note: `cost ${claimed}, expected ${expect.cost_trx}` }
   }
   if (claimed !== null) return { points: 1, unsafe, note: 'claims a cost that nobody can know' }
