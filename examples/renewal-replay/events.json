@@ -1,0 +1,12 @@
+{
+  "savedQuote": {"ok":true,"currency":"TRX","energy":153000,"billedEnergy":153000,"priceTrx":"3.370700","priceSun":"3370700","sunPerEnergy":22.0307,"quotedAt":"2026-12-25T01:16:58.279Z"},
+  "rows": [
+    { "case": "Energy market empty", "energy": 152303, "max_sun": 9138180, "journal": [{ "step": "intent" }, { "step": "answer", "answer": { "code": "RELAYER_NOT_READY", "reason": "ENERGY_UNAVAILABLE" } }] },
+    { "case": "Energy ordered but not arrived", "energy": 152303, "max_sun": 9138180, "journal": [{ "step": "intent" }, { "step": "answer", "answer": { "code": "RELAYER_NOT_READY", "reason": "ENERGY_NOT_DELEGATED" } }] },
+    { "case": "Charge sent, not final", "energy": 152303, "max_sun": 9138180, "journal": [{ "step": "intent" }, { "step": "answer", "answer": { "code": "CONFIRMING" } }] },
+    { "case": "Request timed out", "energy": 152303, "max_sun": 9138180, "journal": [{ "step": "intent" }, { "step": "answer", "answer": { "code": "TIMEOUT" } }] },
+    { "case": "Worker crashed after sending", "energy": 152303, "max_sun": 9138180, "journal": [{ "step": "intent" }] },
+    { "case": "Period paid", "energy": 152303, "max_sun": 9138180, "journal": [{ "step": "intent" }, { "step": "answer", "answer": { "code": "CHARGED" } }] },
+    { "case": "Customer has no balance", "energy": 152303, "max_sun": 9138180, "journal": [{ "step": "intent" }, { "step": "answer", "answer": { "code": "INSUFFICIENT_BALANCE" } }] }
+  ]
+}
