@@ -54,6 +54,7 @@ Connect Claude, Cursor, VS Code or another MCP client to `https://docs.tronergy.
 | [examples/renewal-replay](examples/renewal-replay) | Offline replay of failed renewals: when a backup quote is safe, and when it could pay twice. No API key |
 | [examples/order-size-check](examples/order-size-check) | Which energy order sizes your present route covers, and where another one costs less. No API key |
 | [examples/go-energy-provider](examples/go-energy-provider) | Read-only contract test of our API against the provider interface of an open Go payment gateway |
+| [examples/fee-budget](examples/fee-budget) | Offline check for pull requests: finds payouts sent twice, extra rentals and bigger billed sizes |
 | [examples/agent-energy](examples/agent-energy) | An AI agent with its own TRON wallet buys energy inside spending limits. No API key. Its demo pays nothing |
 | [postman](postman) | Postman collection, to import as a file. Its first folder works without a key |
 

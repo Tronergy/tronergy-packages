@@ -9,6 +9,7 @@
     "spec": "redocly lint openapi/openapi.yaml && redocly bundle openapi/openapi.yaml -o openapi/openapi.json && node scripts/spec-without-stream.mjs",
     "generate": "sh scripts/generate.sh",
     "check": "sh scripts/check.sh",
+    "fee-budget": "node examples/fee-budget/check.mjs -- node examples/fee-budget/payouts.mjs",
     "release": "node scripts/release.mjs"
   },
   "devDependencies": {
@@ -18,6 +19,9 @@
     "ajv-formats": "3.0.1",
     "newman": "6.2.3",
     "openapi-to-postmanv2": "6.5.0",
+    "tron-mock-node": "0.1.0",
+    "tronergy": "2.1.0",
+    "tronweb": "6.5.3",
     "typescript": "5.9.3"
   }
 }
