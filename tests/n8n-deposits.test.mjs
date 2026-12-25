@@ -8,12 +8,15 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, beforeEach, test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { fileURLToPath } from 'node:url'
 
 const IMAGE = process.env.N8N_IMAGE ?? 'docker.n8n.io/n8nio/n8n:3.7.5'
 const HOST = 'host.docker.internal'
-const ROOT = new URL('..', import.meta.url).pathname
+const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const USDT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'
 const WALLET = 'TJRabPrwbZy45sbavfcjinPJC18kjpRTv8'
+const OTHER_WALLET = 'TFSKZ2g1YSvcZPKirGjN8m3xEus47MpCta'
+const STRANGER = 'TAbVPKWCJpKZXJA9PHTYoFTimVXNpHZWu3'
 const readJson = (path) => JSON.parse(readFileSync(join(ROOT, path), 'utf8'))
 const template = readJson('n8n-template/deposit-sweep-decision.json')
 const folder = mkdtempSync(join(tmpdir(), 'tronergy-n8n-deposits-'))
@@ -75,11 +78,12 @@ before(async () => {
     return { id, active: false, ...workflow }
   }
   // The same nodes as the public "USDT and TRC20 wallet tracker" template: read, then split into "Transfers".
-  const tracker = (id, calls) => {
+  const tracker = (id, calls, after = []) => {
     const nodes = [
       { name: 'Start', type: 'n8n-nodes-base.manualTrigger', typeVersion: 1, parameters: {} },
       { name: 'Read', type: 'n8n-nodes-base.httpRequest', typeVersion: 4.2, parameters: { url: `${local}/transfers`, options: {} } },
       { name: 'Split', type: 'n8n-nodes-base.splitOut', typeVersion: 1, parameters: { fieldToSplitOut: 'token_transfers', options: { destinationFieldName: 'Transfers' } } },
+      ...after,
       { name: 'Decide on deposits', type: 'n8n-nodes-base.executeWorkflow', typeVersion: 1.2, parameters: { workflowId: { __rl: true, mode: 'id', value: calls }, options: {} } },
     ].map((node, index) => ({ id: `${id}-${index}`, position: [index * 200, 0], ...node }))
     return {
@@ -87,18 +91,33 @@ before(async () => {
       connections: Object.fromEntries(nodes.slice(0, -1).map(({ name }, index) => [name, { main: [[{ node: nodes[index + 1].name, type: 'main', index: 0 }]] }])),
     }
   }
+  // Shortened copies of two nodes of template 2053, read from its public JSON on 25 December 2026.
+  const filter = {
+    name: 'Filter', type: 'n8n-nodes-base.filter', typeVersion: 1,
+    parameters: { conditions: { string: [{ value1: '={{ $json.Transfers.to_address }}', value2: WALLET, operation: 'regex' }] } },
+  }
+  const finalResults = {
+    name: 'Final Results', type: 'n8n-nodes-base.set', typeVersion: 3.2,
+    parameters: {
+      include: 'none', options: {},
+      fields: { values: [{ name: 'To Address', stringValue: '={{ $json.Transfers.to_address }}' }, { name: 'Amount', stringValue: '={{ $json.Transfers.quant }}' }] },
+    },
+  }
   const byHand = decision('by-hand')
   byHand.nodes = byHand.nodes.filter(({ name }) => name !== 'When a tracker finds deposits') // the command line would start there
   delete byHand.connections['When a tracker finds deposits']
   writeFileSync(join(folder, 'workflows.json'), JSON.stringify([
     decision('decision'), tracker('tracker', 'decision'), byHand,
+    tracker('after-filter', 'decision', [filter]), tracker('after-final-results', 'decision', [filter, finalResults]),
+    decision('own-wallets', { receivingWallets: `${WALLET}, ${OTHER_WALLET}` }), tracker('tracker-own-wallets', 'own-wallets'),
+    decision('wrong-wallets', { receivingWallets: `${WALLET}, my main wallet` }), tracker('tracker-wrong-wallets', 'wrong-wallets'),
     decision('active', { depositWalletsAreActivated: true }), tracker('tracker-active', 'active'),
     decision('no-rule', { trxPriceUsdt: 0 }), tracker('tracker-no-rule', 'no-rule'),
   ]))
   chmodSync(folder, 0o777)
   const { status, text } = await n8n('import:workflow', '--input=/home/node/.n8n/workflows.json')
   assert.equal(status, 0, text)
-  for (const id of ['decision', 'active', 'no-rule']) {
+  for (const id of ['decision', 'own-wallets', 'wrong-wallets', 'active', 'no-rule']) {
     const published = await n8n('publish:workflow', `--id=${id}`)
     assert.equal(published.status, 0, published.text)
   }
@@ -182,6 +201,47 @@ test('wallets that are in use cost no activation, and the TronGrid format works'
   world.transfers = [{ ...fromTronGrid, confirmed: true }]
   const [answer] = await track('tracker-active')
   assert.deepEqual([answer.verdict, answer.moveCostTrx, answer.costPercent], ['worth_moving', 2, 5])
+})
+
+test('an approval, an unknown type and an impossible amount are never deposits', async () => {
+  // The first one is as TronGrid answered on 25 December 2026, also with only_to=true: an approval without a limit.
+  const approval = {
+    transaction_id: 'bedbce0a2f8d5a5aa5d73705ded61714952580ee77cd4c37e8b75ced8c038800', token_info: { symbol: 'USDT', address: USDT, decimals: 6, name: 'Tether USD' },
+    from: STRANGER, to: WALLET, type: 'Approval', value: '115792089237316195423570985008687907853269984665640564039457584007913129639935', confirmed: true,
+  }
+  world.transfers = [
+    approval, { ...approval, transaction_id: 'c1'.repeat(32), value: '50000000' },
+    transfer(60, { event_type: 'Approval' }), transfer(61, { type: '' }), transfer(100_000_000_001), transfer(62, { walletBalanceUsdt: 1e30 }),
+    transfer(63, { type: 'Transfer', event_type: 'Transfer' }),
+  ]
+  const answers = await track()
+  assert.deepEqual(answers.filter(({ verdict }) => verdict !== 'not_a_deposit').map(({ verdict, amountUsdt }) => [verdict, amountUsdt]), [['worth_moving', 63]])
+  assert.equal(answers.length, 7)
+  assert.match(answers.find(({ txId }) => txId === approval.transaction_id).reason, /Approval, not a Transfer/)
+  assert.match(answers.find(({ amountUsdt }) => amountUsdt === 100_000_000_001).reason, /more than all USDT on TRON/)
+})
+
+test('with your own wallets, an outgoing transfer is dropped; without them the answer says that direction was not checked', async () => {
+  const [incoming, second, outgoing] = [transfer(81), transfer(82, { to_address: OTHER_WALLET, confirmed: false }), transfer(83, { to_address: STRANGER })]
+  world.transfers = [incoming, second, outgoing]
+  const checked = await track('tracker-own-wallets')
+  assert.deepEqual(short(checked), ['unconfirmed 82', 'worth_moving 81'])
+  assert.ok(checked.every(({ directionChecked, reason }) => directionChecked === true && !/Direction/.test(reason)))
+
+  const unchecked = await track()
+  assert.deepEqual(short(unchecked), ['unconfirmed 82', 'worth_moving 81', 'worth_moving 83'])
+  assert.ok(unchecked.every(({ directionChecked, reason }) => directionChecked === false && /Direction was not checked/.test(reason)))
+
+  world.transfers = [outgoing]
+  assert.deepEqual(await track('tracker-own-wallets'), [])
+  world.transfers = [incoming]
+  assert.match(JSON.stringify((await execute('tracker-wrong-wallets')).error), /my main wallet/, 'a typing error must not drop deposits in silence')
+})
+
+test('in template 2053 the call works after "Filter" and not after "Final Results"', async () => {
+  world.transfers = [transfer(91), transfer(92, { to_address: STRANGER })]
+  assert.deepEqual((await track('after-final-results')).map(({ verdict }) => verdict), ['not_a_deposit'])
+  assert.deepEqual(short(await track('after-filter')), ['worth_moving 91'])
 })
 
 test('a missing TRX price is an error and not a decision', async () => {
