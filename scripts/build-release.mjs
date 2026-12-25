@@ -3,10 +3,12 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { isMain } from './is-main.mjs'
 import { versions } from './release.mjs'
 
 const RELEASES = 'https://github.com/Tronergy/tronergy-packages/releases/download'
-const ROOT = new URL('..', import.meta.url).pathname
+const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const run = (command, args) => execFileSync(command, args, { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] })
 
 const builders = {
@@ -41,4 +43,4 @@ export function buildRelease(name, releases = RELEASES) {
   return out
 }
 
-if (process.argv[1] === new URL(import.meta.url).pathname) console.log(buildRelease(process.argv[2]))
+if (isMain(import.meta.url)) console.log(buildRelease(process.argv[2]))

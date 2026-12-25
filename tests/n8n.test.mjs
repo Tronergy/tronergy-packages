@@ -10,12 +10,13 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { after, before, test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { fileURLToPath } from 'node:url'
 import { startMockApi, TEST_KEY } from './mock-api.mjs'
 
 const IMAGE = process.env.N8N_IMAGE ?? 'docker.n8n.io/n8nio/n8n:3.7.5'
 const HOST = 'host.docker.internal'
 const ADD_HOST = `--add-host=${HOST}:host-gateway`
-const ROOT = new URL('..', import.meta.url).pathname
+const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const PACKAGE = join(ROOT, 'packages/n8n-nodes-tronergy')
 const ADDRESS = 'TJ3acYsMjtPQSAGBURpwKqWcx5DsemLsCQ'
 const CONTAINER = `tronergy-n8n-test-${process.pid}`

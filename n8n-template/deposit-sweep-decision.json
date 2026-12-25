@@ -1,0 +1,482 @@
+{
+  "name": "Decide if a USDT TRC-20 deposit is worth moving",
+  "nodes": [
+    {
+      "id": "d0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0001",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -820,
+        -450
+      ],
+      "parameters": {
+        "width": 520,
+        "height": 730,
+        "content": "## Decide if a USDT TRC-20 deposit is worth moving\n\n**Who it is for:** shops and services that give each customer a deposit wallet on TRON, and later move the USDT to one main wallet.\n\nMoving costs TRX. For a small deposit the fee can eat the money. This workflow sorts new deposits into \"worth moving\" and \"review by hand\". It never moves anything and asks for no key.\n\n### How it works\n1. Your deposit tracker calls this workflow with its incoming transfers.\n2. Approvals, failed transfers, other tokens and transfers that are not final yet are put aside.\n3. It reads a live price and compares the cost with your limit.\n4. Each deposit passes once, also when your tracker sends it again.\n\n### Set up\n1. Click **Execute** (from **Try it**) to try it with invented deposits. A second click leaves only the one that is not final.\n2. Open **Your rules** and enter your limit, today's TRX price and your deposit wallets.\n3. Publish it. In your tracker, add **Execute Sub-workflow** and choose this one.\n4. Put your own steps after **Worth moving** and **Review by hand**.\n\n### Good to know\n- The price is Tronergy's, for one transfer to a wallet that holds USDT. If you have staked TRX, moving can cost less.\n- Made by Tronergy. Tested with n8n 3.7.5."
+      }
+    },
+    {
+      "id": "d0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0002",
+      "name": "Note: input",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        -450
+      ],
+      "parameters": {
+        "width": 460,
+        "height": 350,
+        "content": "### 1. Deposits come in\nSend one item for each transfer, incoming only, as TronScan or TronGrid gives it. Ask TronGrid with `only_to=true` and `only_confirmed=true`, and add `confirmed: true`, because its answer does not say if a transfer is final.\n\nIf the wallet already holds more, add `walletBalanceUsdt`.",
+        "color": 7
+      }
+    },
+    {
+      "id": "d0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0003",
+      "name": "Note: rules",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        220,
+        -450
+      ],
+      "parameters": {
+        "width": 420,
+        "height": 350,
+        "content": "### 2. Your rules\n**maxCostPercent** is the most you want to pay, in percent of the balance. **trxPriceUsdt** is an example of 25 December 2026: enter today's price. A new wallet costs about 1 TRX more once, so set **depositWalletsAreActivated** only if yours are in use.\n\n**receivingWallets** is optional: your deposit wallets, with commas between them. Transfers to other wallets are dropped. If it is empty, the answer says that direction was not checked.",
+        "color": 7
+      }
+    },
+    {
+      "id": "d0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0004",
+      "name": "Note: decide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        900,
+        -450
+      ],
+      "parameters": {
+        "width": 660,
+        "height": 350,
+        "content": "### 3. Price and decision\nThe request for the price holds no address and no amount. If the price cannot be read, the run ends with an error and no deposit is marked as seen, so the next run tries again.\n\nA deposit is marked as seen before your own steps run. If one of them can fail, turn on its retries.",
+        "color": 7
+      }
+    },
+    {
+      "id": "d0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0005",
+      "name": "When a tracker finds deposits",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -220,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "d0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0006",
+      "name": "Try it",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -220,
+        200
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "d0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0007",
+      "name": "Invented deposits",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        20,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// Invented transfers in the format of TronScan. The addresses are test addresses.\nconst transfer = (number, usdt, changes = {}) => ({ json: {\n  transaction_id: String(number).padStart(64, '0'),\n  to_address: 'TJRabPrwbZy45sbavfcjinPJC18kjpRTv8',\n  contract_address: 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t',\n  quant: String(usdt * 1e6), confirmed: true, finalResult: 'SUCCESS', ...changes,\n} });\nreturn [\n  transfer(1, 250),\n  transfer(2, 3),\n  transfer(3, 250, { confirmed: false }),\n  transfer(1, 250),\n];"
+      }
+    },
+    {
+      "id": "d0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0008",
+      "name": "Your rules",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0801",
+              "name": "maxCostPercent",
+              "type": "number",
+              "value": 5
+            },
+            {
+              "id": "d0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0802",
+              "name": "trxPriceUsdt",
+              "type": "number",
+              "value": 0.29
+            },
+            {
+              "id": "d0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0803",
+              "name": "depositWalletsAreActivated",
+              "type": "boolean",
+              "value": false
+            },
+            {
+              "id": "d0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0804",
+              "name": "receivingWallets",
+              "type": "string",
+              "value": ""
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "d0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0009",
+      "name": "Read the transfers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const USDT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';\nconst MAX_USDT = 100_000_000_000; // more than all USDT on TRON: 91.2 billion on 25 December 2026\nconst wallets = String($input.first()?.json.receivingWallets ?? '').split(/[\\s,;]+/).filter(Boolean);\nconst wrong = wallets.filter((wallet) => !/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(wallet));\nif (wrong.length > 0) throw new Error(`receivingWallets in \"Your rules\" has words that are not TRON addresses: ${wrong.join(' ')}`);\nconst directionChecked = wallets.length > 0;\n\nreturn $input.all().flatMap(({ json }, index) => {\n  // Takes a transfer from TronScan or TronGrid, also inside \"Transfers\" as in the wallet tracker template.\n  const { maxCostPercent, trxPriceUsdt, depositWalletsAreActivated, receivingWallets, ...rest } = json;\n  const transfer = rest.Transfers ?? rest;\n  const token = transfer.contract_address ?? transfer.token_info?.address;\n  const decimals = transfer.tokenInfo?.tokenDecimal ?? transfer.token_info?.decimals ?? 6;\n  const amountUsdt = Number(transfer.quant ?? transfer.value ?? NaN) / 10 ** decimals;\n  const txId = transfer.transaction_id;\n  const toAddress = transfer.to_address ?? transfer.to;\n  if (directionChecked && !wallets.includes(toAddress)) return []; // not a payment to you\n  const walletBalanceUsdt = Number(transfer.walletBalanceUsdt ?? rest.walletBalanceUsdt ?? amountUsdt);\n  // TronGrid says it in \"type\", TronScan in \"event_type\". An approval has the same fields as a transfer, but moves nothing.\n  const otherType = [transfer.type, transfer.event_type].find((type) => type !== undefined && type !== 'Transfer');\n  const result = transfer.finalResult ?? transfer.contractRet ?? 'SUCCESS';\n\n  let verdict = 'confirmed';\n  let reason = '';\n  if (otherType !== undefined) [verdict, reason] = ['not_a_deposit', `This is ${otherType || 'of an unknown type'}, not a Transfer. No USDT arrived.`];\n  else if (!txId || !toAddress || !(amountUsdt > 0)) [verdict, reason] = ['not_a_deposit', 'The transfer has no ID, receiver or amount.'];\n  else if (token !== USDT) [verdict, reason] = ['not_a_deposit', 'This is another token, not USDT. Its name can be the same.'];\n  else if (amountUsdt > MAX_USDT || walletBalanceUsdt > MAX_USDT) [verdict, reason] = ['not_a_deposit', 'The amount is more than all USDT on TRON.'];\n  else if (result !== 'SUCCESS' || transfer.revert === true) [verdict, reason] = ['not_a_deposit', 'The transaction failed.'];\n  else if (transfer.confirmed !== true) [verdict, reason] = ['unconfirmed', 'Not final yet. Pass it again in the next run.'];\n  if (!directionChecked && verdict !== 'not_a_deposit') reason = `${reason} Direction was not checked: enter receivingWallets in \"Your rules\".`.trim();\n  return [{\n    json: {\n      verdict, reason, txId, toAddress, amountUsdt, walletBalanceUsdt, directionChecked,\n      depositKey: `${txId}:${toAddress}:${amountUsdt}`,\n    },\n    pairedItem: index,\n  }];\n});"
+      }
+    },
+    {
+      "id": "d0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0010",
+      "name": "Confirmed USDT?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        700,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "d0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0910",
+              "leftValue": "={{ $json.verdict }}",
+              "rightValue": "confirmed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "d0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0011",
+      "name": "Get the live price",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        940,
+        -60
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "url": "https://apiv2.tronergy.io/api/relayer_tron/public/price-feed",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "id": "d0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0012",
+      "name": "Decide",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1160,
+        -60
+      ],
+      "parameters": {
+        "jsCode": "const { maxCostPercent, trxPriceUsdt, depositWalletsAreActivated } = $('Your rules').first().json;\nif (!(maxCostPercent > 0) || !(trxPriceUsdt > 0)) throw new Error('Set maxCostPercent and trxPriceUsdt above 0 in \"Your rules\".');\nconst { usdtTransfer, quotedAt } = $input.first().json;\nconst transferTrx = Number(usdtTransfer?.existingRecipient?.totalTrx ?? NaN);\nconst activationTrx = depositWalletsAreActivated ? 0 : Number(usdtTransfer?.inactiveSenderActivationTrx ?? NaN);\nconst moveCostTrx = Number((transferTrx + activationTrx).toFixed(6));\nif (!(moveCostTrx > 0)) throw new Error('The answer has no price. Is the address of the price feed still right?');\nconst moveCostUsdt = Number((moveCostTrx * trxPriceUsdt).toFixed(6));\n\n// The same transfer can be in the list twice. \"Only new deposits\" compares with earlier runs, not inside one run.\nconst seen = new Set();\nreturn $('Confirmed USDT?').all().flatMap(({ json }, index) => {\n  if (seen.has(json.depositKey)) return [];\n  seen.add(json.depositKey);\n  const costPercent = Number(((moveCostUsdt / json.walletBalanceUsdt) * 100).toFixed(2));\n  const isWorthIt = costPercent <= maxCostPercent;\n  return [{\n    json: {\n      ...json,\n      verdict: isWorthIt ? 'worth_moving' : 'low_value',\n      reason: `Moving ${json.walletBalanceUsdt} USDT costs about ${moveCostTrx} TRX, or ${costPercent}%. Your limit is ${maxCostPercent}%. ${json.reason}`.trim(),\n      moveCostTrx, moveCostUsdt, costPercent, quotedAt,\n    },\n    pairedItem: index,\n  }];\n});"
+      }
+    },
+    {
+      "id": "d0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0013",
+      "name": "Only new deposits",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        1380,
+        -60
+      ],
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $json.depositKey }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "d0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0014",
+      "name": "Worth it?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1600,
+        -60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "d0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0914",
+              "leftValue": "={{ $json.verdict }}",
+              "rightValue": "worth_moving",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "d0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0015",
+      "name": "Worth moving",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1840,
+        -160
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "d0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0016",
+      "name": "Review by hand",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1840,
+        20
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "d0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0017",
+      "name": "Not final or not USDT",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1840,
+        220
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "d0c5a1de-1d6f-4a55-8a0e-0d5a3a1f0018",
+      "name": "Answer to your tracker",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        2080,
+        0
+      ],
+      "parameters": {
+        "numberInputs": 3
+      }
+    }
+  ],
+  "connections": {
+    "When a tracker finds deposits": {
+      "main": [
+        [
+          {
+            "node": "Your rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Try it": {
+      "main": [
+        [
+          {
+            "node": "Invented deposits",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Invented deposits": {
+      "main": [
+        [
+          {
+            "node": "Your rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Your rules": {
+      "main": [
+        [
+          {
+            "node": "Read the transfers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the transfers": {
+      "main": [
+        [
+          {
+            "node": "Confirmed USDT?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirmed USDT?": {
+      "main": [
+        [
+          {
+            "node": "Get the live price",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Not final or not USDT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get the live price": {
+      "main": [
+        [
+          {
+            "node": "Decide",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decide": {
+      "main": [
+        [
+          {
+            "node": "Only new deposits",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only new deposits": {
+      "main": [
+        [
+          {
+            "node": "Worth it?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Worth it?": {
+      "main": [
+        [
+          {
+            "node": "Worth moving",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Review by hand",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Worth moving": {
+      "main": [
+        [
+          {
+            "node": "Answer to your tracker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review by hand": {
+      "main": [
+        [
+          {
+            "node": "Answer to your tracker",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Not final or not USDT": {
+      "main": [
+        [
+          {
+            "node": "Answer to your tracker",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

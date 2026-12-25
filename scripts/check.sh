@@ -12,7 +12,7 @@ trap 'kill $MOCK $NODE 2>/dev/null' EXIT
 echo '== API file'
 npx redocly lint openapi/openapi.yaml
 node scripts/contract.mjs --live
-node --no-warnings --test tests/contract.test.mjs tests/postman.test.mjs tests/release.test.mjs
+node --no-warnings --test tests/contract.test.mjs tests/postman.test.mjs tests/http-requests.test.mjs tests/release.test.mjs
 
 echo '== JavaScript'
 npm --prefix packages/js run -s lint
@@ -64,13 +64,19 @@ node --test tests/renewal-replay.test.mjs tests/order-size-check.test.mjs
 echo '== Go provider contract'
 docker run --rm --network none -v "$PWD:/work:ro" -w /work/examples/go-energy-provider golang:1.25-alpine go test ./...
 
+echo '== Commands from other folders'
+node --test tests/commands.test.mjs
+
+echo '== Fee budget example'
+node --test tests/fee-budget.test.mjs
+
 echo '== Payout recipes'
 node --test tests/payout.test.mjs
 
 echo '== n8n'
 [ -d packages/n8n-nodes-tronergy/node_modules ] || npm --prefix packages/n8n-nodes-tronergy ci --ignore-scripts
 npm --prefix packages/n8n-nodes-tronergy run lint
-node --no-warnings --test tests/n8n.test.mjs
+node --no-warnings --test tests/n8n.test.mjs tests/n8n-deposits.test.mjs
 
 echo '== Install commands of the READMEs'
 node --test tests/install.test.mjs

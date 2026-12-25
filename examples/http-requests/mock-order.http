@@ -1,0 +1,36 @@
+# Try an energy order against the stand-in on your computer. Nothing is bought and no account is needed.
+# Start it first, in the folder of this repository: npm ci && node tests/mock-api.mjs
+# The key works only there. For real orders see https://docs.tronergy.io/docs/quickstart
+
+@api = http://127.0.0.1:4010/api
+@key = omk_test0000.local
+
+### 1. Rent 65,000 energy for one hour. The answer is 202 with an operationId.
+# Send it twice: the second answer is 200 with the same operationId, because the idempotencyKey is the same. You pay once.
+POST {{api}}/chain_relayers/portal/execute
+Content-Type: application/json
+x-api-key: {{key}}
+
+{
+  "chain": "tron",
+  "mode": "delegate_energy",
+  "idempotencyKey": "7b1f2c1e-7d0a-4a6c-9a51-0c6a1f6f2d11",
+  "payload": { "target_address": "TJRabPrwbZy45sbavfcjinPJC18kjpRTv8", "energy_amount": 65000, "duration_seconds": 3600 }
+}
+
+### 2. An order that is too small. The answer is 422 ENERGY_AMOUNT_BELOW_MINIMUM and nothing is ordered.
+POST {{api}}/chain_relayers/portal/execute
+Content-Type: application/json
+x-api-key: {{key}}
+
+{
+  "chain": "tron",
+  "mode": "delegate_energy",
+  "idempotencyKey": "2f7c0a52-54c1-4f0e-8f43-6b7f0f2f9e02",
+  "payload": { "target_address": "TJRabPrwbZy45sbavfcjinPJC18kjpRTv8", "energy_amount": 100, "duration_seconds": 3600 }
+}
+
+### 3. Follow the order. Put the operationId from step 1 here. The first answer says pending, the next one completed.
+@operationId = operationId-from-step-1
+GET {{api}}/chain_relayers/portal/operations/{{operationId}}
+x-api-key: {{key}}

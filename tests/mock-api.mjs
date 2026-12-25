@@ -6,13 +6,14 @@
 //        {lost: 'answer'}             the request is processed, but the connection closes in the middle of the answer
 //        {noAnswer: true}             the request is processed, but no answer comes and the connection stays open
 //        {delayMs}                    the normal answer, late
-//   GET  /__log                 every request since the last read
+//   GET  /__log                 every request since the last read, with the status of the answer
 //   POST /__operations {count, newPerRead}   List operations has `count` entries, and more after each read
 // The energy orders that need no account are in mock-energy-shop.mjs, with /__clock, /__price and /__checkout.
 import { createServer } from 'node:http'
 import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { isMain } from '../scripts/is-main.mjs'
 import { checkRequestBody, operationFor, resolve } from '../scripts/spec.mjs'
 import { createEnergyShop, NOTICE } from './mock-energy-shop.mjs'
 
@@ -191,7 +192,8 @@ export function startMockApi(port = 0) {
     }
     // The price of burning, as a TRON node answers it.
     if (path === '/wallet/getchainparameters') return reply(200, { chainParameter: [{ key: 'getEnergyFee', value: 100 }] })
-    log.push({ method: request.method, path, body, userAgent: request.headers['user-agent'], withKey: 'x-api-key' in request.headers })
+    const entry = { method: request.method, path, body, userAgent: request.headers['user-agent'], withKey: 'x-api-key' in request.headers }
+    log.push(entry)
     if (failure.times > 0) {
       failure.times -= 1
       failing = failure
@@ -210,12 +212,13 @@ export function startMockApi(port = 0) {
       return response.end(`:heartbeat\n\n${event('chain_relayers.operation.progressed', 'executing')}${event('chain_relayers.operation.completed', 'completed')}`)
     }
     const result = isShop ? energyShop.answer({ method: request.method, path, body }) : answer({ method: request.method, path, headers: request.headers, body })
+    entry.status = result.status
     reply(result.status, result.body)
   })
   return new Promise((done) => server.listen(port, () => done({ server, url: `http://127.0.0.1:${server.address().port}/api` })))
 }
 
-if (process.argv[1] === new URL(import.meta.url).pathname) {
+if (isMain(import.meta.url)) {
   const { url } = await startMockApi(Number(process.env.PORT ?? 4010))
   console.log(url)
   console.log(NOTICE)

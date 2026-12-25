@@ -1,0 +1,10 @@
+--- payouts.mjs
++++ payouts.mjs
+@@ -28,6 +28,7 @@
+ 
+ for (const payout of PAYOUTS) {
+   const energy = await tronergy.usdt.requiredEnergy({ sender, ...payout })
++  await tronergy.energy.rent({ address: sender, energy: 65_000 }, { idempotencyKey: randomUUID() }) // "a reserve"
+   const { operationId } = await tronergy.energy.rent({ address: sender, energy }, { idempotencyKey: randomUUID() })
+   await tronergy.operations.wait(operationId)
+   await send(payout)

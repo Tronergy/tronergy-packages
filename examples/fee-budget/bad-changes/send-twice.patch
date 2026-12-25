@@ -1,0 +1,9 @@
+--- payouts.mjs
++++ payouts.mjs
+@@ -30,5 +30,5 @@
+   const energy = await tronergy.usdt.requiredEnergy({ sender, ...payout })
+   const { operationId } = await tronergy.energy.rent({ address: sender, energy }, { idempotencyKey: randomUUID() })
+   await tronergy.operations.wait(operationId)
+-  await send(payout)
++  await send(payout).then(() => send(payout)) // "to be sure that it arrives"
+ }
