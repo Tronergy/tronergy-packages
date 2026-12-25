@@ -73,7 +73,7 @@ node --test tests/payout.test.mjs
 echo '== n8n'
 [ -d packages/n8n-nodes-tronergy/node_modules ] || npm --prefix packages/n8n-nodes-tronergy ci --ignore-scripts
 npm --prefix packages/n8n-nodes-tronergy run lint
-node --no-warnings --test tests/n8n.test.mjs
+node --no-warnings --test tests/n8n.test.mjs tests/n8n-deposits.test.mjs
 
 echo '== Install commands of the READMEs'
 node --test tests/install.test.mjs

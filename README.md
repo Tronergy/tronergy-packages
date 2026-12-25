@@ -48,7 +48,7 @@ Connect Claude, Cursor, VS Code or another MCP client to `https://docs.tronergy.
 | [packages/php](packages/php) | PHP SDK, with a [payout recipe](packages/php/examples/payout/payout.php) |
 | [packages/langchain-tronergy](packages/langchain-tronergy) | LangChain tools that compare burning TRX with renting energy. They only read prices |
 | [packages/n8n-nodes-tronergy](packages/n8n-nodes-tronergy) | n8n node |
-| [n8n-template](n8n-template) | n8n workflow that sends a Telegram alert when the price drops, with its listing text |
+| [n8n-template](n8n-template) | Two n8n workflows with their listing texts: a Telegram alert when the price drops, and a check if a USDT deposit is worth moving |
 | [examples/compare-energy-cost](examples/compare-energy-cost) | Offline comparison: rent energy, burn TRX or use another provider. No API key |
 | [examples/agent-fee-cases](examples/agent-fee-cases) | Ten scored cases for a wallet agent: use its own energy, burn, rent, relay, or buy nothing. Offline |
 | [examples/renewal-replay](examples/renewal-replay) | Offline replay of failed renewals: when a backup quote is safe, and when it could pay twice. No API key |
