@@ -43,5 +43,6 @@ So a small gap without an account belongs to another route, or to burning. For a
 - The saved prices are one observation. Prices change during the day.
 - The payment transaction, bandwidth and the activation of a new address are not included.
 - A price says nothing about delivery time.
+- With `--live`, a price that cannot be read is asked once more after a second. If it fails again, the table shows `price missing` for it. The lowest price is then only the lowest of the others.
 
 We are Tronergy, an energy provider.

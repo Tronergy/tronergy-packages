@@ -37,7 +37,8 @@ export function compare(route, missing, { account, shop }, burnSun) {
   }
   // On an equal price the first option stays: burning, then your present route.
   const lowest = (list) => list.reduce((best, option) => (option.sun < best.sun ? option : best))
-  return { missing, options, withoutAccount: lowest(options.filter((option) => !option.needsAccount)), any: lowest(options) }
+  const unread = [account?.unread && 'Tronergy, prepaid account', shop?.unread && 'Tronergy, no account'].filter(Boolean)
+  return { missing, options, unread, withoutAccount: lowest(options.filter((option) => !option.needsAccount)), any: lowest(options) }
 }
 
 async function readJson(url) {
@@ -46,12 +47,22 @@ async function readJson(url) {
   return response.json()
 }
 
-export async function livePrices(sizes, request = readJson) {
+/** Asks a second time after a short wait. A price that still cannot be read is marked, so the other prices stay useful. */
+async function readTwice(url, request, waitMs) {
+  try {
+    return await request(url)
+  } catch {
+    await new Promise((resolve) => setTimeout(resolve, waitMs))
+  }
+  return request(url).catch(() => ({ ok: false, unread: true }))
+}
+
+export async function livePrices(sizes, request = readJson, waitMs = 1_000) {
   const quotes = {}
   for (const size of sizes) {
     quotes[size] = {
-      account: await request(`${API}/relayer_tron/public/rate?energy=${size}`),
-      shop: await request(`${API}/energy_shop/public/price?energyAmount=${size}`),
+      account: await readTwice(`${API}/relayer_tron/public/rate?energy=${size}`, request, waitMs),
+      shop: await readTwice(`${API}/energy_shop/public/price?energyAmount=${size}`, request, waitMs),
     }
   }
   return { readAt: new Date().toISOString(), burnSun: 100, quotes }
@@ -65,8 +76,10 @@ async function main() {
   console.log(`Prices read at ${prices.readAt}. They change during the day.\n`)
   for (const size of SIZES) {
     const result = compare(route, size, prices.quotes[size], prices.burnSun)
-    console.log(`Missing ${size}: lowest without an account: ${result.withoutAccount.name}. Lowest of all: ${result.any.name}`)
+    const partly = result.unread.length ? ', of the prices that could be read' : ''
+    console.log(`Missing ${size}: lowest without an account: ${result.withoutAccount.name}. Lowest of all: ${result.any.name}${partly}`)
     for (const { name, billed, sun } of result.options) console.log(`  ${name}: ${billed ? `billed ${billed}, ` : ''}${trx(sun)} TRX`)
+    for (const name of result.unread) console.log(`  ${name}: price missing`)
   }
 }
 
