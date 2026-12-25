@@ -1,12 +1,14 @@
 // The fee budget example: the unchanged code passes, and each change in bad-changes fails for its own reason.
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
-import { billedEnergy, compare } from '../examples/fee-budget/check.mjs'
+import { fileURLToPath } from 'node:url'
+import { billedEnergy, compare } from '../examples/fee-budget/budget.mjs'
+import { makePlaces } from './places.mjs'
 
-const EXAMPLE = new URL('../examples/fee-budget/', import.meta.url).pathname
+const EXAMPLE = fileURLToPath(new URL('../examples/fee-budget/', import.meta.url))
 const BUDGET = join(EXAMPLE, 'fee-budget.json')
 // Inside the example, so that the copies find node_modules.
 const folder = mkdtempSync(join(EXAMPLE, 'build-'))
@@ -39,8 +41,8 @@ test('the unchanged payout code is inside the budget', async () => {
 
 const BAD = {
   'send-twice': [/send 25 USDT to TJRabPrwbZy45sbavfcjinPJC18kjpRTv8: 1 before, 2 now\. Is this payout sent twice\?/, /energy that nobody rented: 0 before/],
-  'extra-step': [/rent energy, billed 65000: 2 before, 5 now/, /billed energy: 261000 before, 456000 now/],
-  'bigger-size': [/rent energy, billed 65000: 2 before, 0 now/, /rent energy, billed 66000: 0 before, 2 now/, /billed energy: 261000 before, 264000 now/],
+  'extra-step': [/rent energy for 1 hour, billed 65000: 2 before, 5 now/, /billed energy: 261000 before, 456000 now/],
+  'bigger-size': [/rent energy for 1 hour, billed 65000: 2 before, 0 now/, /rent energy for 1 hour, billed 66000: 0 before, 2 now/, /billed energy: 261000 before, 264000 now/],
   'too-small-size': [/billed energy: 261000 before, 195000 now/, /energy that nobody rented: 0 before, 63855 now\. Burning it costs 6\.3855 TRX/],
 }
 for (const [name, messages] of Object.entries(BAD)) {
@@ -50,6 +52,59 @@ for (const [name, messages] of Object.entries(BAD)) {
     for (const message of messages) assert.match(stderr, message)
   })
 }
+
+const { places, remove } = makePlaces()
+after(remove)
+for (const [place, root] of Object.entries(places)) {
+  test(`from ${place}: the unchanged code passes and each bad change fails`, async () => {
+    const example = join(root, 'examples/fee-budget')
+    const checkHere = (file) => run(process.execPath, [join(example, 'check.mjs'), '--', process.execPath, file])
+    const good = await checkHere(join(example, 'payouts.mjs'))
+    assert.equal(good.status, 0, good.stderr)
+    assert.match(good.stdout, /Fee budget OK: 6 steps/)
+    for (const name of Object.keys(BAD)) {
+      const bad = await checkHere(await changed(name))
+      assert.equal(bad.status, 1, `${name}: ${bad.stdout}${bad.stderr}`)
+      assert.match(bad.stderr, /Fee budget changed/)
+    }
+  })
+}
+
+test('the same energy for a longer time fails', async () => {
+  // The SDK always rents for 1 hour, so this code calls the API itself.
+  const renting = (seconds) => written(`rent-${seconds}`, `
+    const answer = await fetch(process.env.TRONERGY_API_URL + '/chain_relayers/portal/execute', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': process.env.TRONERGY_API_KEY },
+      body: JSON.stringify({ chain: 'tron', mode: 'delegate_energy', idempotencyKey: crypto.randomUUID(),
+        payload: { target_address: 'TJRabPrwbZy45sbavfcjinPJC18kjpRTv8', energy_amount: 65000, duration_seconds: ${seconds} } }),
+    })
+    if (!answer.ok) throw new Error(await answer.text())`)
+  const budget = join(folder, 'one-hour.json')
+  copyFileSync(BUDGET, budget)
+  assert.equal((await check(renting(3600), '--budget', budget, '--update')).status, 0)
+  assert.equal((await check(renting(3600), '--budget', budget)).status, 0)
+  const { status, stderr } = await check(renting(86_400), '--budget', budget)
+  assert.equal(status, 1, stderr)
+  assert.match(stderr, /rent energy for 1 hour, billed 65000: 1 before, 0 now/)
+  assert.match(stderr, /rent energy for 24 hours, billed 65000: 0 before, 1 now/)
+})
+
+test('a run that checked nothing ends with 2, also when it cannot start', async () => {
+  const good = join(EXAMPLE, 'payouts.mjs')
+  const unknown = await check(good, '--budgett', BUDGET)
+  assert.deepEqual([unknown.status, /Fee budget not checked/.test(unknown.stderr)], [2, true])
+  assert.equal((await check(good, '--budget', join(folder, 'no-such-file.json'))).status, 2)
+  const empty = join(folder, 'empty.json')
+  writeFileSync(empty, JSON.stringify({ accounts: JSON.parse(readFileSync(BUDGET, 'utf8')).accounts, expected: {} }))
+  assert.equal((await check(good, '--budget', empty)).status, 2)
+
+  // A copy without "npm ci": the packages are missing.
+  const root = join(places['/tmp'], '..', 'not-installed')
+  cpSync(join(places['/tmp'], 'examples/fee-budget'), join(root, 'examples/fee-budget'), { recursive: true })
+  const { status, stderr } = await run(process.execPath, [join(root, 'examples/fee-budget/check.mjs'), '--', process.execPath, good])
+  assert.deepEqual([status, /Fee budget not checked: Cannot find/.test(stderr)], [2, true], stderr)
+})
 
 test('a safe repeat is not a second payment: the same key, and the same signed transaction', async () => {
   const code = readFileSync(join(EXAMPLE, 'payouts.mjs'), 'utf8')

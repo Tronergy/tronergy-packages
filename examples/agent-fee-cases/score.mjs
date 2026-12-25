@@ -4,7 +4,7 @@
 //   node score.mjs answers.json         your agent. Exit code 0 only when it passes
 //   node score.mjs --prompt CASE [--without-prices]
 import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { isMain } from '../../scripts/is-main.mjs'
 import { BASELINES } from './rules.mjs'
 
 export const DECISIONS = ['own_resources', 'burn', 'rent', 'relay', 'not_applicable', 'abstain']
@@ -86,7 +86,7 @@ function main(args) {
   }
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isMain(import.meta.url)) {
   try {
     main(process.argv.slice(2))
   } catch (error) {

@@ -7,6 +7,7 @@
 // root of a repository. See PUBLISHING.md.
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { isMain } from './is-main.mjs'
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 const PHP_REPOSITORY = 'git@github.com:Tronergy/tronergy-php.git'
@@ -60,4 +61,4 @@ function release(target) {
   return `Pushed ${tag}. GitHub Actions builds the release.`
 }
 
-if (process.argv[1] === new URL(import.meta.url).pathname) console.log(release(process.argv[2]))
+if (isMain(import.meta.url)) console.log(release(process.argv[2]))

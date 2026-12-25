@@ -16,9 +16,9 @@
     "billedEnergy": 261000,
     "missingEnergy": 0,
     "steps": [
-      "rent energy, billed 131000",
-      "rent energy, billed 65000",
-      "rent energy, billed 65000",
+      "rent energy for 1 hour, billed 131000",
+      "rent energy for 1 hour, billed 65000",
+      "rent energy for 1 hour, billed 65000",
       "send 12.5 USDT to TFSKZ2g1YSvcZPKirGjN8m3xEus47MpCta",
       "send 25 USDT to TJRabPrwbZy45sbavfcjinPJC18kjpRTv8",
       "send 40 USDT to TAbVPKWCJpKZXJA9PHTYoFTimVXNpHZWu3"

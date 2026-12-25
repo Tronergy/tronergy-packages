@@ -13,6 +13,7 @@ import { createServer } from 'node:http'
 import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { isMain } from '../scripts/is-main.mjs'
 import { checkRequestBody, operationFor, resolve } from '../scripts/spec.mjs'
 import { createEnergyShop, NOTICE } from './mock-energy-shop.mjs'
 
@@ -217,7 +218,7 @@ export function startMockApi(port = 0) {
   return new Promise((done) => server.listen(port, () => done({ server, url: `http://127.0.0.1:${server.address().port}/api` })))
 }
 
-if (process.argv[1] === new URL(import.meta.url).pathname) {
+if (isMain(import.meta.url)) {
   const { url } = await startMockApi(Number(process.env.PORT ?? 4010))
   console.log(url)
   console.log(NOTICE)

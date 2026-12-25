@@ -26,10 +26,10 @@ npm run fee-budget
 
 ```text
 Fee budget changed:
-  rent energy, billed 131000: 1 before, 0 now
-  rent energy, billed 132000: 0 before, 1 now
-  rent energy, billed 65000: 2 before, 0 now
-  rent energy, billed 66000: 0 before, 2 now
+  rent energy for 1 hour, billed 131000: 1 before, 0 now
+  rent energy for 1 hour, billed 132000: 0 before, 1 now
+  rent energy for 1 hour, billed 65000: 2 before, 0 now
+  rent energy for 1 hour, billed 66000: 0 before, 2 now
   billed energy: 261000 before, 264000 now
 If you want this, run the check with --update and commit the file.
 ```
@@ -40,7 +40,7 @@ To undo it, run the same `patch` command with `-R`.
 | --- | --- |
 | 0 | The code buys and sends the same as before |
 | 1 | Something changed. Also when it became cheaper |
-| 2 | Not checked: your command failed, or it did not use the stand-ins |
+| 2 | Not checked: your command failed or did not use the stand-ins, an option or file is wrong, or `npm ci` is missing |
 
 ## Use it for your code
 
@@ -69,7 +69,7 @@ The job needs no secrets. Do not give it any.
 
 ## What it does not tell you
 
-- **Prices.** It compares amounts of energy, not TRX. For the price of today run `npx tronergy price`.
+- **Prices.** It compares amounts of energy and rental times, not TRX. For the price of today run `npx tronergy price`.
 - **Energy that a wallet already has.** "Energy that nobody rented" is what the transfers used minus what you rented. If your wallet has staked energy, you do not burn TRX for it.
 - **Other energy sellers.** It counts orders to the Tronergy API and transactions to the node. Orders without an account are not supported and end with exit code 2.
 - **Different code paths.** It runs your command once, without errors from the API. To test timeouts, use [tron-mock-node](https://github.com/Tronergy/tron-mock-node).

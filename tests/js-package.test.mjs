@@ -6,12 +6,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { promisify } from 'node:util'
+import { fileURLToPath } from 'node:url'
 import { buildRelease } from '../scripts/build-release.mjs'
 import { versions } from '../scripts/release.mjs'
 import { startMockApi } from './mock-api.mjs'
 
 const execute = promisify(execFile)
-const ROOT = new URL('..', import.meta.url).pathname
+const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const folder = mkdtempSync(join(tmpdir(), 'tronergy-js-package-'))
 let mock
 const run = (command, ...args) => execute(command, args, { cwd: folder, env: { ...process.env, TRONERGY_API_URL: mock.url } })

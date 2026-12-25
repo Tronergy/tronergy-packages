@@ -64,6 +64,9 @@ node --test tests/renewal-replay.test.mjs tests/order-size-check.test.mjs
 echo '== Go provider contract'
 docker run --rm --network none -v "$PWD:/work:ro" -w /work/examples/go-energy-provider golang:1.25-alpine go test ./...
 
+echo '== Commands from other folders'
+node --test tests/commands.test.mjs
+
 echo '== Fee budget example'
 node --test tests/fee-budget.test.mjs
 

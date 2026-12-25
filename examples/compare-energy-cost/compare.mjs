@@ -4,6 +4,7 @@
 //   node compare.mjs [cases.csv] --live   prices of this moment
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { isMain } from '../../scripts/is-main.mjs'
 import { decide, livePrices, readCases, trx } from './decide.mjs'
 
 export { decide, livePrices, readCases }
@@ -24,7 +25,7 @@ async function main() {
   }
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isMain(import.meta.url)) {
   main().catch((error) => {
     console.error(error.message)
     process.exitCode = 1

@@ -6,12 +6,13 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { TEST_WALLET, WALLET_WITHOUT_ENERGY } from './mock-api.mjs'
 
 const RECIPIENT = 'TJRabPrwbZy45sbavfcjinPJC18kjpRTv8'
 const API_PORT = 4010
 const NODE_PORT = 4011
-const ROOT = new URL('..', import.meta.url).pathname
+const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const records = mkdtempSync(join(tmpdir(), 'tronergy-payouts-'))
 after(() => rmSync(records, { recursive: true, force: true }))
 
