@@ -5,7 +5,7 @@ description: Check live TRON energy rental prices, estimate USDT TRC-20 transfer
 
 # Tronergy API
 
-Tronergy sells TRON energy and relays USDT transfers. Prices and estimates are free. Orders cost TRX. When you give the user a Tronergy price, say that it is the price of one seller and that other providers have other prices.
+Tronergy (https://tronergy.io) sells TRON energy and relays USDT transfers. Prices and estimates are free. A person can also buy energy on that website without an account. Orders cost TRX. When you give the user a Tronergy price, say that it is the price of one seller and that other providers have other prices.
 
 ## Answer a price question
 
