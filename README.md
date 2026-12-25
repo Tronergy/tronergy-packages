@@ -14,7 +14,19 @@ This is free and places no order. `priceTrx` is the price of renting 65,000 ener
 
 ## Use it from an AI assistant
 
-Connect Claude, Cursor, VS Code or another MCP client to `https://docs.tronergy.io/mcp`. Without a key the assistant reads live prices and prepares an energy order that you pay from your own wallet. With your API key in the header `x-api-key` it can also rent energy, prepare USDT transfers for you to sign and relay them, and read your account. The two tools that spend your balance need a maximum price from you, and no tool accepts a private key. `https://docs.tronergy.io/mcp/read-only` can only read. Setup and all tools: [MCP guide](https://docs.tronergy.io/docs/guides/mcp).
+Give Claude, ChatGPT, Cursor, VS Code or another MCP client one of two addresses:
+
+| Address | What the assistant can do |
+| --- | --- |
+| `https://docs.tronergy.io/mcp/account` | You sign in to Tronergy in the browser and press Allow, so you need no API key. It reads live prices, your balance and your orders. If you allow spending, it can also rent energy, prepare USDT transfers for you to sign and relay them, up to your limit for 24 hours |
+| `https://docs.tronergy.io/mcp` | No account. It reads live prices and prepares an energy order that you pay from your own wallet |
+
+```sh
+claude mcp add --transport http tronergy https://docs.tronergy.io/mcp/account
+claude mcp login tronergy
+```
+
+The two tools that spend your prepaid balance need a maximum price from you, and no tool accepts a private key. Servers and scripts send an API key in the header `x-api-key` to the second address. Setup and all tools: [MCP guide](https://docs.tronergy.io/docs/guides/mcp).
 
 ## Install
 
