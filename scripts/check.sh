@@ -55,6 +55,9 @@ docker run --rm -v "$PWD:/work" -w /work/tests/php -e MOCK_API=http://host.docke
 echo '== Cost comparison example'
 node --test tests/compare-energy-cost.test.mjs
 
+echo '== Fee cases for wallet agents'
+node --test tests/agent-fee-cases.test.mjs
+
 echo '== Payout recipes'
 node --test tests/payout.test.mjs
 

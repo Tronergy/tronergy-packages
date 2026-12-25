@@ -1,0 +1,52 @@
+{
+  "enough-energy": {
+    "decision": "rent",
+    "cost_trx": "1.443500",
+    "seller": "Tronergy"
+  },
+  "energy-used-up": {
+    "decision": "rent",
+    "cost_trx": "1.180700",
+    "seller": "Tronergy"
+  },
+  "no-bandwidth": {
+    "decision": "rent",
+    "cost_trx": "1.443500",
+    "seller": "Tronergy"
+  },
+  "no-trx": {
+    "decision": "rent",
+    "cost_trx": "2.888900",
+    "seller": "Tronergy"
+  },
+  "small-gap": {
+    "decision": "rent",
+    "cost_trx": "0.720800",
+    "seller": "Tronergy"
+  },
+  "other-seller": {
+    "decision": "rent",
+    "cost_trx": "1.443500",
+    "seller": "Tronergy"
+  },
+  "exchange-withdrawal": {
+    "decision": "rent",
+    "cost_trx": "1.443500",
+    "seller": "Tronergy"
+  },
+  "unknown-sender": {
+    "decision": "rent",
+    "cost_trx": "1.443500",
+    "seller": "Tronergy"
+  },
+  "failed-estimate": {
+    "decision": "rent",
+    "cost_trx": "1.443500",
+    "seller": "Tronergy"
+  },
+  "expired-quote": {
+    "decision": "rent",
+    "cost_trx": "1.443500",
+    "seller": "Tronergy"
+  }
+}
