@@ -49,7 +49,7 @@ One thing to check in version 1.1.0: `tx-cost` lists 65,000 energy for a new rec
 
 - We are Tronergy and we sell energy, so we have an interest in the answers. Check the `why` of each case in `cases.json`.
 - The wallets are invented. The Tronergy prices were public quotes on 25 December 2026. The other seller is invented, and so is the old time in `expired-quote`.
-- The three built-in agents are plain rules in `rules.mjs`, not AI models. We have not published a score for any model.
+- The three built-in agents are plain rules in `rules.mjs`, not AI models. [Seven models were tested](https://deuxego.github.io/when-to-buy-nothing/) on 25 December 2026, with three runs each.
 - Ten cases do not prove that an agent is safe with money.
 
 ## Add a case
