@@ -20,6 +20,8 @@ npx tronergy compare 65000
 
 One of the possible answers is `BURN`.
 
+Prefer to see the requests? Open [pricing.http](https://github.com/Tronergy/tronergy-packages/tree/main/examples/http-requests) in VS Code or a JetBrains IDE. The folder also has a test order that runs on your computer.
+
 ## Install
 
 ```sh

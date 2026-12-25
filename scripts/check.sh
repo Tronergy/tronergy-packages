@@ -12,7 +12,7 @@ trap 'kill $MOCK $NODE 2>/dev/null' EXIT
 echo '== API file'
 npx redocly lint openapi/openapi.yaml
 node scripts/contract.mjs --live
-node --no-warnings --test tests/contract.test.mjs tests/postman.test.mjs tests/release.test.mjs
+node --no-warnings --test tests/contract.test.mjs tests/postman.test.mjs tests/http-requests.test.mjs tests/release.test.mjs
 
 echo '== JavaScript'
 npm --prefix packages/js run -s lint

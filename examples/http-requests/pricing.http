@@ -1,0 +1,19 @@
+# Tronergy public pricing. Run each GET separately in a compatible HTTP client.
+# No credentials, address, signing or purchase. Requests contact the public API.
+# Values change. Check quotedAt and compare equivalent products.
+
+### Compare energy[].priceTrx with usdtTransfer.*.totalTrx. Rental and relay differ.
+GET https://apiv2.tronergy.io/api/relayer_tron/public/price-feed
+Accept: application/json
+
+### One-hour rental. Check billedEnergy and priceTrx.
+GET https://apiv2.tronergy.io/api/relayer_tron/public/rate?energy=65000
+Accept: application/json
+
+### Compare the larger tier. Never assume a linear multiple.
+GET https://apiv2.tronergy.io/api/relayer_tron/public/rate?energy=131000
+Accept: application/json
+
+### Inspect points[].basis. A carried value is not a new quote.
+GET https://apiv2.tronergy.io/api/relayer_tron/public/price-history?hours=48&energy=65000
+Accept: application/json
