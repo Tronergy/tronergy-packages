@@ -28,6 +28,29 @@ claude mcp login tronergy
 
 The two tools that spend your prepaid balance need a maximum price from you, and no tool accepts a private key. Servers and scripts send an API key in the header `x-api-key` to the second address. Setup and all tools: [MCP guide](https://docs.tronergy.io/docs/guides/mcp).
 
+### Install as a plugin
+
+The plugin adds the [skill](skills/tronergy/SKILL.md) for our API and the address without an account, `https://docs.tronergy.io/mcp`. It needs no API key.
+
+Claude Code, version 2.1.275 or newer:
+
+```sh
+claude plugin install tronergy --marketplace Tronergy/tronergy-packages
+```
+
+Codex:
+
+```sh
+codex plugin marketplace add Tronergy/tronergy-packages
+codex plugin add tronergy@tronergy
+```
+
+Cursor, only the skill. Run it in your project; it writes to `.agents/skills`, which Cursor reads:
+
+```sh
+npx skills add Tronergy/tronergy-packages --skill tronergy --agent cursor -y
+```
+
 ## Install
 
 | For | Command |
