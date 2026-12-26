@@ -26,7 +26,7 @@ __all__ = ["tron_energy_price", "usdt_transfer_cost", "get_tools"]
 
 
 def _read(url: str) -> dict[str, Any]:
-    request = Request(url, headers={"User-Agent": "langchain-tronergy/0.1.0", "Accept": "application/json"})
+    request = Request(url, headers={"User-Agent": "langchain-tronergy/0.1.1", "Accept": "application/json"})
     # Some Python installations, for example the one from python.org on a Mac, come without root certificates.
     context = ssl.create_default_context()
     context.load_verify_locations(certifi.where())

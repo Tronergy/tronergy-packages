@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2
+
+- The homepage in the package data is https://tronergy.io. Nothing in the code changed.
+
 ## 1.0.1
 
 - First version on PyPI. Install it with `pip install tronergy`.
