@@ -50,7 +50,7 @@ docker run --rm -v "$PWD:/work" -w /work/tests/php -e MOCK_API=http://host.docke
     rm -rf vendor/tronergy && composer install -q --no-interaction
     vendor/bin/phpunit --colors=never TronergyTest.php
     vendor/bin/phpstan analyse --no-progress --memory-limit=1G --error-format=raw
-    COMPOSER_ROOT_VERSION=1.0.2 composer validate --strict -d ../../packages/php'
+    COMPOSER_ROOT_VERSION=1.0.3 composer validate --strict -d ../../packages/php'
 
 echo '== Cost comparison example'
 node --test tests/compare-energy-cost.test.mjs

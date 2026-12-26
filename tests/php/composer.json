@@ -2,7 +2,7 @@
     "name": "tronergy/tests",
     "type": "project",
     "license": "MIT",
-    "repositories": [{ "type": "path", "url": "../../packages/php", "options": { "symlink": false, "versions": { "tronergy/tronergy-php": "1.0.2" } } }],
-    "require": { "iexbase/tron-api": "6.0.3", "tronergy/tronergy-php": "1.0.2" },
+    "repositories": [{ "type": "path", "url": "../../packages/php", "options": { "symlink": false, "versions": { "tronergy/tronergy-php": "1.0.3" } } }],
+    "require": { "iexbase/tron-api": "6.0.3", "tronergy/tronergy-php": "1.0.3" },
     "require-dev": { "phpstan/phpstan": "2.1.33", "phpunit/phpunit": "11.5.46" }
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3
+
+- The README says how much energy a USDT transfer needs and what it burns without energy. Nothing in the code changed.
+
 ## 1.0.2
 
 - The homepage in the package data is https://tronergy.io. Nothing in the code changed.

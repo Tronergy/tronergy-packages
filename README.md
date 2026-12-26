@@ -2,7 +2,7 @@
 
 Rent TRON energy before a USDT payout, or send USDT from a wallet that holds no TRX. Official SDKs for JavaScript, Python and PHP, an n8n node, LangChain tools, the [OpenAPI file](openapi/openapi.json) and a [Postman collection](postman/tronergy.postman_collection.json). Website: https://tronergy.io. Documentation: https://docs.tronergy.io
 
-A USDT transfer burns about 6.4 TRX when the recipient holds USDT and about 13 TRX when it holds none. If your wallet already has 65,000 or 131,000 free energy, it burns nothing and you do not need us.
+**What a USDT transfer needs, December 2026:** 64,285 energy when the recipient holds USDT, 130,285 when it holds none. In our API you order 65,000 or 131,000. A wallet without energy burns 6.4285 or 13.0285 TRX instead, at the network price of 100 sun, plus up to 0.345 TRX for bandwidth. If your wallet already has that much free energy, it burns none of this and you do not need us. `npx tron-usdt-fee RECIPIENT` simulates your transfer on a public TRON node, so the energy number does not come from us.
 
 ## Try it without a key
 
@@ -12,6 +12,21 @@ curl "https://apiv2.tronergy.io/api/relayer_tron/public/rate?energy=65000"
 
 This is free and places no order. `priceTrx` is the price of renting 65,000 energy for one hour at `quotedAt`. Bandwidth and address activation are not included. To compare two sizes, the relay price and the last 48 hours in your editor, open [pricing.http](examples/http-requests/pricing.http), then [place a test order](examples/http-requests) on your own computer. With a key you can ask for the [full estimate](https://docs.tronergy.io/docs/api/estimate) before you add any TRX.
 
+## Order TRON energy without an account, also in an AI chat
+
+For one transfer you need no account, no API key and no package. One TRX payment from your own wallet buys the energy.
+
+| Where | How |
+| --- | --- |
+| In a chat with MCP | Connect `https://docs.tronergy.io/mcp` without signing in. The tool `create_energy_order` takes the two addresses, chooses the size and creates an unpaid order. It returns the exact amount, the address to pay, the time left and a payment page. `get_energy_order` then says when the energy has arrived |
+| In a chat that opens web pages | [docs.tronergy.io/order](https://docs.tronergy.io/order) has the steps. With `?from=SENDER&to=RECEIVER` it checks both addresses and gives the ready link |
+| In the browser | `https://dash.tronergy.io/buy#from=SENDER&to=RECEIVER` opens the shop with both addresses filled in |
+| In your code | The [API for orders without an account](https://docs.tronergy.io/docs/guides/energy-without-account) |
+
+`SENDER` is the wallet that sends the USDT and gets the energy. Before you pay, compare the pay address with the payment page on dash.tronergy.io. Pay the exact amount once, from your own wallet and not from an exchange. Do not send the USDT before the energy is there; it then stays for one hour. No step needs a private key or a seed phrase.
+
+A prompt to copy and every step: [Order energy with an AI assistant](https://tronergy.io/order-energy-with-ai).
+
 ## Use it from an AI assistant
 
 Give Claude, ChatGPT, Cursor, VS Code or another MCP client one of two addresses:
@@ -19,7 +34,7 @@ Give Claude, ChatGPT, Cursor, VS Code or another MCP client one of two addresses
 | Address | What the assistant can do |
 | --- | --- |
 | `https://docs.tronergy.io/mcp/account` | You sign in to Tronergy in the browser and press Allow, so you need no API key. It reads live prices, your balance and your orders. If you allow spending, it can also rent energy, prepare USDT transfers for you to sign and relay them, up to your limit for 24 hours |
-| `https://docs.tronergy.io/mcp` | No account. It reads live prices and prepares an energy order that you pay from your own wallet |
+| `https://docs.tronergy.io/mcp` | No account. It reads live prices and creates an energy order that you pay from your own wallet |
 
 ```sh
 claude mcp add --transport http tronergy https://docs.tronergy.io/mcp/account

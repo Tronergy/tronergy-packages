@@ -2,6 +2,8 @@
 
 Rent TRON energy and send USDT (TRC-20) from wallets that hold no TRX, with [Tronergy](https://tronergy.io).
 
+In December 2026 one USDT transfer needs 64,285 energy if the recipient holds USDT and 130,285 if it holds none. You rent 65,000 or 131,000. A server that sends without energy burns 6.4285 or 13.0285 TRX for each transfer, plus up to 0.345 TRX for bandwidth. `usdtTransferEnergy()` in this package asks our API, which simulates your transfer and answers with the size to rent. To check it on a public node without our API, run `npx tron-usdt-fee RECIPIENT`.
+
 - Read the live price without an API key
 - Get a quote before you send
 - Rent energy for any TRON address for 1 hour
@@ -31,7 +33,7 @@ $rate = $tronergy->price(65_000);
 $transfer = $tronergy->priceFeed()->getUsdtTransfer();
 
 echo "65,000 energy costs {$rate->getPriceTrx()} TRX\n";
-echo "One gasless USDT transfer costs {$transfer->getExistingRecipient()->getTotalTrx()} TRX\n";
+echo "One relayed USDT transfer costs {$transfer->getExistingRecipient()->getTotalTrx()} TRX\n";
 ```
 
 ## Send USDT from a wallet without TRX
@@ -106,5 +108,7 @@ $failed = (new OperationsApi($tronergy->http, $tronergy->configuration))->listOp
 ```
 
 Quickstart: https://docs.tronergy.io/docs/quickstart
+
+Only one transfer, and no code? You can [buy the energy without an account](https://dash.tronergy.io/buy) or [order it in a chat with an AI assistant](https://docs.tronergy.io/docs/guides/order-in-chat).
 
 This is the official SDK, maintained by Tronergy. MIT licence.
