@@ -1,0 +1,18 @@
+{
+  "name": "tronergy",
+  "displayName": "Tronergy",
+  "version": "1.0.0",
+  "description": "Check live TRON energy prices, estimate USDT (TRC-20) transfer fees and write code for the Tronergy API.",
+  "author": {
+    "name": "Tronergy",
+    "email": "tronergy.io@gmail.com",
+    "url": "https://tronergy.io"
+  },
+  "homepage": "https://tronergy.io",
+  "repository": "https://github.com/Tronergy/tronergy-packages",
+  "documentationUrl": "https://docs.tronergy.io/docs/guides/mcp",
+  "privacyPolicyUrl": "https://tronergy.io/privacy",
+  "license": "MIT",
+  "keywords": ["tron", "usdt", "trc20", "energy", "fees", "mcp"],
+  "mcpServers": "./mcp.json"
+}

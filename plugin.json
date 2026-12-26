@@ -1,0 +1,33 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tronergy",
+  "version": "1.0.0",
+  "description": "Check live TRON energy prices, estimate USDT (TRC-20) transfer fees and write code for the Tronergy API.",
+  "author": {
+    "name": "Tronergy",
+    "email": "tronergy.io@gmail.com",
+    "url": "https://tronergy.io"
+  },
+  "homepage": "https://tronergy.io",
+  "repository": "https://github.com/Tronergy/tronergy-packages",
+  "license": "MIT",
+  "keywords": ["tron", "usdt", "trc20", "energy", "fees", "mcp"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Tronergy",
+        "shortDescription": "TRON energy prices and USDT transfer fees",
+        "longDescription": "Reads live TRON energy prices and estimates USDT transfer fees without an account. It can prepare an energy order that you pay from your own wallet. A skill guides code that uses the Tronergy API.",
+        "developerName": "Tronergy",
+        "category": "Developer Tools",
+        "capabilities": ["Read", "Write"],
+        "websiteURL": "https://tronergy.io",
+        "privacyPolicyURL": "https://tronergy.io/privacy",
+        "defaultPrompt": ["What does a USDT transfer on TRON cost right now?"],
+        "brandColor": "#FF5A1F",
+        "composerIcon": "./assets/icon.svg",
+        "logo": "./assets/icon.svg"
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "tronergy",
+  "description": "The official Tronergy plugin",
+  "owner": {
+    "name": "Tronergy",
+    "email": "tronergy.io@gmail.com"
+  },
+  "plugins": [
+    {
+      "name": "tronergy",
+      "source": "./",
+      "description": "Check live TRON energy prices, estimate USDT (TRC-20) transfer fees and write code for the Tronergy API."
+    }
+  ]
+}

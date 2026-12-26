@@ -23,6 +23,10 @@ Every package is released twice: as files on GitHub and in the registry of its l
 
 A version can not be replaced: npm, PyPI and the lock files of customers keep its checksum. Publish a new version instead.
 
+## The plugin
+
+Claude Code, Codex and Cursor install the plugin from the `main` branch. After a change to `skills/tronergy` or `mcp.json`, raise the same `version` in `plugin.json` and `.claude-plugin/plugin.json`, or installed copies stay old.
+
 ## State on 24 December 2026
 
 - npm: `tronergy` 2.0.0 is live. It was published by hand, so it has no provenance. No package uses a scope: the npm user has no organisation.
