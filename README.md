@@ -1,5 +1,7 @@
 # Tronergy: TRON energy API and SDKs for USDT (TRC-20) transfers
 
+English | [简体中文](https://github.com/Tronergy/tronergy-packages/blob/main/README.zh-CN.md)
+
 Rent TRON energy before a USDT payout, or send USDT from a wallet that holds no TRX. Official SDKs for JavaScript, Python and PHP, an n8n node, LangChain tools, the [OpenAPI file](openapi/openapi.json) and a [Postman collection](postman/tronergy.postman_collection.json). Website: https://tronergy.io. Documentation: https://docs.tronergy.io
 
 **What a USDT transfer needs, December 2026:** 64,285 energy when the recipient holds USDT, 130,285 when it holds none. In our API you order 65,000 or 131,000. A wallet without energy burns 6.4285 or 13.0285 TRX instead, at the network price of 100 sun, plus up to 0.345 TRX for bandwidth. If your wallet already has that much free energy, it burns none of this and you do not need us. `npx tron-usdt-fee RECIPIENT` simulates your transfer on a public TRON node, so the energy number does not come from us.
