@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tronergy"
-version = "1.0.1"
+version = "1.0.2"
 description = "TRON energy API client: rent energy before a USDT (TRC-20) transfer, or send USDT from a wallet that holds no TRX. Official Tronergy SDK."
 readme = "README.md"
 license = "MIT"

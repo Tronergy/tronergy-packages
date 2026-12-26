@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.1
+
+- The README says when 65,000 energy is not enough for a USDT transfer.
+- The homepage in the package data is https://tronergy.io. Nothing in the code changed.
+
 ## 2.1.0
 
 ### Added

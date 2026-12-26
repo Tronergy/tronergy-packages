@@ -142,7 +142,7 @@ class Tronergy:
         configuration.retries = False
         configuration.ssl_ca_cert = certifi.where()
         self.api_client = _ApiClient(configuration, float(timeout))
-        self.api_client.user_agent = "tronergy-python/1.0.1"
+        self.api_client.user_agent = "tronergy-python/1.0.2"
         self._has_key = bool(api_key)
         self._max_retries = max_retries
         self._pricing = PricingApi(self.api_client)

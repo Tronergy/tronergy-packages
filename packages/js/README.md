@@ -104,6 +104,8 @@ await checkout.reportPayment({ id: order.id, accessToken, txHash })
 const delivered = await checkout.waitForDelivery({ id: order.id, accessToken })
 ```
 
+- **Check who receives the USDT before you order.** 65,000 energy covers one USDT transfer only if that address already holds USDT. If it holds none, order `energy: 131_000`. With less, also with 70,000, the transfer burns TRX or fails with `OUT_OF_ENERGY`, and the energy is used up.
+- `recipient` is the address that gets the energy: the wallet that sends the USDT.
 - **Send the exact amount.** Do not round it.
 - **Pay from your own wallet, not from an exchange.** An exchange can change the amount or send it late, and a refund goes to the wallet that paid.
 - A wrong or late amount is not delivered. Our staff refund it by hand.

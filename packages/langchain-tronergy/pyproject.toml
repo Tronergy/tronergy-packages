@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "langchain-tronergy"
-version = "0.1.0"
+version = "0.1.1"
 description = "LangChain tools that compare the energy cost of a USDT transfer on TRON: burning TRX or renting energy from Tronergy. Read-only, no API key."
 readme = "README.md"
 license = "MIT"
