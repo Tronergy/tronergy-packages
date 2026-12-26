@@ -485,9 +485,9 @@ describe('tron-signer.ts, with a fake TronWeb', () => {
 describe('tron-signer.ts, wallet and node', () => {
   const signerWith = (values) => createTronSigner(fakeTronWeb(0, values), RECIPIENT, async () => assert.fail('the key was read'))
 
-  test('check: the balance must cover the payment and its bandwidth', async () => {
-    for (const balance of [0, 2_334_816, undefined]) await assert.rejects(signerWith({ balance }).check(2_034_817), code('NOT_ENOUGH_TRX'))
-    await signerWith({ balance: 2_334_817 }).check(2_034_817)
+  test('check: the balance must cover the payment and the bandwidth of both transactions', async () => {
+    for (const balance of [0, 2_684_816, undefined]) await assert.rejects(signerWith({ balance }).check(2_034_817), code('NOT_ENOUGH_TRX'))
+    await signerWith({ balance: 2_684_817 }).check(2_034_817)
   })
 
   test('broadcast: TronWeb returns a refusal and does not throw, so the signer throws its code', async () => {
