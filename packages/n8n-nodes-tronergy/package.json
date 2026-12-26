@@ -12,14 +12,18 @@
   },
   "bugs": "https://github.com/Tronergy/tronergy-packages/issues",
   "keywords": ["n8n-community-node-package", "tron", "trc20", "usdt", "tron-energy", "energy", "energy-rental", "payout", "crypto"],
+  "type": "commonjs",
+  "main": "dist/nodes/Tronergy/Tronergy.node.js",
+  "types": "dist/nodes/Tronergy/Tronergy.node.d.ts",
   "scripts": {
     "build": "n8n-node build",
     "lint": "n8n-node lint",
     "release": "n8n-node release",
     "prepublishOnly": "n8n-node prerelease"
   },
+  "engines": { "node": ">=20.19" },
   "publishConfig": { "access": "public" },
-  "files": ["dist", "!dist/tsconfig.tsbuildinfo"],
+  "files": ["dist", "!dist/tsconfig.tsbuildinfo", "!dist/package.json"],
   "n8n": {
     "n8nNodesApiVersion": 1,
     "strict": true,
