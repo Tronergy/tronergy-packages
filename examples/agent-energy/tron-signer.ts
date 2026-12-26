@@ -1,7 +1,7 @@
 import type { TronWeb, Types } from 'tronweb'
 import { refuse, type Signer } from './agent-energy.ts'
 
-const BANDWIDTH_SUN = 300_000 // the most that TRON burns for the payment when the free bandwidth is used up
+const BANDWIDTH_SUN = 650_000 // the most that TRON burns for the payment and the USDT transfer when the free bandwidth is used up
 
 // The wallet of the agent, with TronWeb 6. It holds real TRX: keep only a small amount in it.
 export function createTronSigner(tronWeb: TronWeb, address: string, readPrivateKey: () => Promise<string>): Signer {
