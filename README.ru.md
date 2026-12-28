@@ -2,9 +2,9 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) | Русский
 
-Арендуйте энергию перед выплатой USDT или отправляйте USDT с кошелька, на котором нет TRX. Здесь лежат официальные SDK для JavaScript, Python и PHP, узел для n8n, инструменты для LangChain, [файл OpenAPI](openapi/openapi.json) и [коллекция Postman](postman/tronergy.postman_collection.json). Сайт: https://tronergy.io/ru/ . Документация на русском: https://docs.tronergy.io/ru/docs/quickstart
+Арендуйте энергию перед выплатой USDT или отправляйте USDT с кошелька, на котором нет TRX. Здесь лежат официальные SDK для JavaScript, Python и PHP, нода для n8n, инструменты для LangChain, [файл OpenAPI](openapi/openapi.json) и [коллекция Postman](postman/tronergy.postman_collection.json). Сайт: [tronergy.io](https://tronergy.io/ru/). Документация на русском: https://docs.tronergy.io/ru/docs/quickstart
 
-**Сколько энергии нужно на перевод USDT в сети Трон, декабрь 2026 года.** Если у получателя уже есть USDT, перевод тратит 64 285 энергии. Если USDT у него нет, 130 285. В нашем API этому соответствуют заказы на 65 000 и 131 000. Кошелёк без энергии сжигает вместо неё 6,4285 или 13,0285 TRX: сеть берёт 100 sun за единицу. Ещё до 0,345 TRX уходит на bandwidth, то есть на трафик сети. Если на кошельке достаточно своей энергии, TRX за энергию не сгорают и мы вам не нужны. Команда `npx tron-usdt-fee АДРЕС_ПОЛУЧАТЕЛЯ` моделирует ваш перевод на публичном узле TRON, так что эту цифру называем не мы.
+**Сколько энергии нужно на перевод USDT в сети Трон, декабрь 2026 года.** Если у получателя уже есть USDT, перевод тратит 64 285 энергии. Если USDT у него нет, 130 285. В нашем API этому соответствуют заказы на 65 000 и 131 000. Кошелёк без энергии сжигает вместо неё 6,4285 или 13,0285 TRX: сеть берёт 100 sun за единицу. Ещё до 0,345 TRX уходит на bandwidth, то есть на трафик сети. Если на кошельке достаточно своей энергии, TRX за энергию не сгорают и мы вам не нужны. Команда `npx tron-usdt-fee АДРЕС_ПОЛУЧАТЕЛЯ` моделирует ваш перевод на публичном узле TRON, поэтому верить нам на слово не нужно.
 
 ## Узнать цену без ключа
 
@@ -12,7 +12,7 @@
 curl "https://apiv2.tronergy.io/api/relayer_tron/public/rate?energy=65000"
 ```
 
-Запрос бесплатный и ничего не заказывает. `priceTrx` показывает, сколько стоила аренда 65 000 энергии на один час в момент `quotedAt`. Bandwidth и активация адреса сюда не входят. Сравнить два объёма и посмотреть цены за последние 48 часов можно прямо в редакторе: откройте [pricing.http](examples/http-requests/pricing.http). С API-ключом доступен [полный расчёт](https://docs.tronergy.io/docs/api/estimate) (на английском), пополнять баланс для него не нужно.
+Запрос бесплатный и ничего не заказывает. `priceTrx` показывает, сколько стоила аренда 65 000 энергии на один час в момент `quotedAt`. Bandwidth и активация адреса сюда не входят. Сравнить два объёма и посмотреть цены за последние 48 часов можно прямо в редакторе: откройте [pricing.http](examples/http-requests/pricing.http). С API-ключом доступен [полный расчёт](https://docs.tronergy.io/ru/docs/api/estimate), пополнять баланс для него не нужно.
 
 ## Заказать энергию без аккаунта, в том числе в чате с ИИ
 
@@ -43,7 +43,7 @@ claude mcp add --transport http tronergy https://docs.tronergy.io/mcp/account
 claude mcp login tronergy
 ```
 
-Два инструмента, которые тратят предоплаченный баланс, требуют от вас максимальную цену. Приватный ключ не принимает ни один инструмент. Серверы и скрипты передают API-ключ второму адресу в заголовке `x-api-key`. Настройка и все инструменты описаны в [руководстве по MCP](https://docs.tronergy.io/docs/guides/mcp) (на английском). Команды установки плагина для Claude Code, Codex и Cursor есть в [английской версии](README.md#install-as-a-plugin).
+Два инструмента, которые тратят предоплаченный баланс, требуют от вас максимальную цену. Приватный ключ не принимает ни один инструмент. Серверы и скрипты передают API-ключ второму адресу в заголовке `x-api-key`. Настройка и все инструменты описаны в [руководстве по MCP](https://docs.tronergy.io/ru/docs/guides/mcp). Команды установки плагина для Claude Code, Codex и Cursor есть в [английской версии](README.md#install-as-a-plugin).
 
 ## Установка
 
@@ -53,7 +53,7 @@ claude mcp login tronergy
 | Python | `pip install tronergy` |
 | PHP | `composer require tronergy/tronergy-php` |
 | LangChain | `pip install langchain-tronergy` |
-| n8n на своём сервере | `npm install --omit=peer --ignore-scripts n8n-nodes-tronergy` в каталоге `~/.n8n/nodes`, подробнее в [описании узла](packages/n8n-nodes-tronergy#install) (на английском) |
+| n8n на своём сервере | `npm install --omit=peer --ignore-scripts n8n-nodes-tronergy` в каталоге `~/.n8n/nodes`, подробнее в [описании ноды](packages/n8n-nodes-tronergy#install) (на английском) |
 
 `tronergy-node-sdk` в npm — наш старый пакет. Он обращается к старому API, для новых проектов не берите его.
 
