@@ -102,5 +102,7 @@ npm 上的 `tronergy-node-sdk` 是我们的旧包，调用的是旧 API，新项
 - [tron-error-explainer](https://github.com/Tronergy/tron-error-explainer/blob/main/README.zh-CN.md)：TRON 报错是什么意思，下一步该做什么
 - [tron-mock-node](https://github.com/Tronergy/tron-mock-node)：模拟 TRON 节点，用来测试超时、交易丢失和付款失败（英文）
 - [tron-permissions](https://github.com/Tronergy/tron-permissions)：读取、生成和检查多签权限（英文）
+- [tron-energy-price-history](https://github.com/Tronergy/tron-energy-price-history/blob/main/README.zh-CN.md)：65,000 能量每小时的租用价格，CSV 格式，每天更新
+- [tron-energy-mcp](https://github.com/Tronergy/tron-energy-mcp/blob/main/README.zh-CN.md)：在 Claude、Codex 等 AI 助手里查看价格并订购能量，不需要账户
 
 有问题请写信到 tronergy.io@gmail.com。MIT 许可证。本页译自[英文版](README.md)，如有出入，以英文版为准。

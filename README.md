@@ -120,6 +120,8 @@ Small open tools that work without a Tronergy account:
 - [tron-error-explainer](https://github.com/Tronergy/tron-error-explainer): what a TRON error means and what to do next
 - [tron-mock-node](https://github.com/Tronergy/tron-mock-node): a mock TRON node for tests of timeouts, lost and failed payments
 - [tron-permissions](https://github.com/Tronergy/tron-permissions): read, build and check multisig permissions
+- [tron-energy-price-history](https://github.com/Tronergy/tron-energy-price-history): hourly rental prices of 65,000 energy as CSV, updated daily
+- [tron-energy-mcp](https://github.com/Tronergy/tron-energy-mcp): read the price and order energy from Claude, Codex and other assistants, without an account
 
 ## Change the API file
 
