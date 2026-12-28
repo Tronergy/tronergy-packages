@@ -1,6 +1,6 @@
 # Tronergy：用于 USDT（TRC-20）转账的 TRON 能量 API 和 SDK
 
-[English](README.md) | 简体中文
+[English](README.md) | 简体中文 | [Русский](README.ru.md)
 
 付款前租用 TRON 能量，或者从没有 TRX 的钱包转出 USDT。这里有 JavaScript、Python 和 PHP 的官方 SDK、n8n 节点、LangChain 工具、[OpenAPI 文件](openapi/openapi.json)和 [Postman 集合](postman/tronergy.postman_collection.json)。网站：https://tronergy.io/zh/ 。中文文档：https://docs.tronergy.io/zh/docs/quickstart
 

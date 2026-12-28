@@ -1,6 +1,6 @@
 # Tronergy: TRON energy API and SDKs for USDT (TRC-20) transfers
 
-English | [简体中文](https://github.com/Tronergy/tronergy-packages/blob/main/README.zh-CN.md)
+English | [简体中文](https://github.com/Tronergy/tronergy-packages/blob/main/README.zh-CN.md) | [Русский](https://github.com/Tronergy/tronergy-packages/blob/main/README.ru.md)
 
 Rent TRON energy before a USDT payout, or send USDT from a wallet that holds no TRX. Official SDKs for JavaScript, Python and PHP, an n8n node, LangChain tools, the [OpenAPI file](openapi/openapi.json) and a [Postman collection](postman/tronergy.postman_collection.json). Website: https://tronergy.io. Documentation: https://docs.tronergy.io
 
