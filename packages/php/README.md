@@ -68,7 +68,7 @@ if ($operation->getStatus() !== 'completed') {
 ```
 
 - `usdtTransferEnergy` asks for the real recipient. An address that holds no USDT, because it is new or sent all of it away, needs about twice as much energy.
-- The rental lasts 1 hour, so send within that time.
+- The rental lasts 1 hour. Send within 50 minutes, because unused energy can go back a few minutes early.
 - Rented energy does not cover bandwidth. Keep a little TRX or free bandwidth on the sending address.
 - The idempotency key of a rental protects only the rental, never the USDT transfer. Record each transfer's transaction ID before you broadcast it, so a second run can not pay twice.
 - An idempotency key you use again returns the first rental, still `completed`, even when its energy is used or its hour is over. Check the energy on the address before you send.

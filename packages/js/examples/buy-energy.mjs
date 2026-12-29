@@ -14,7 +14,8 @@ const { order, accessToken } = await tronergy.checkout.createOrder({
 
 console.log(`Order ${order.id}, access token ${accessToken}`)
 console.log(`Send exactly ${order.amountTrx} TRX to ${order.payTo} before ${order.expiresAt}.`)
-console.log('Use your own wallet, not an exchange. A wrong or late amount is not delivered. Staff refund it by hand.')
+console.log('Use your own wallet, not an exchange. A small difference often still buys energy,')
+console.log('but only for the wallet that paid. Otherwise staff send the TRX back by hand.')
 
 try {
   const { payment } = await tronergy.checkout.waitForDelivery({ id: order.id, accessToken })

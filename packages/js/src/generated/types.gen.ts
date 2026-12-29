@@ -1047,7 +1047,7 @@ export type CheckoutQuote = {
 export type CheckoutOrderPayment = {
     txHash: string;
     /**
-     * `received`, `matched`, `funded`, `dispatched`, `delivered`, `delivery_failed`, `outcome_unknown` or `credited`. `delivered`: the energy is on the address. `credited`: not delivered, staff refund the payment. New values can be added.
+     * `received`, `matched`, `funded`, `dispatched`, `delivered`, `delivery_failed`, `outcome_unknown` or `credited`. `delivered`: the energy is on the address. `credited`: not delivered, staff send the TRX back by hand. New values can be added.
      */
     status: string;
     /**
@@ -1105,6 +1105,9 @@ export type CheckoutOrder = {
      * An estimate. We do not promise a time.
      */
     estimatedDeliverySeconds?: number;
+    /**
+     * The TRX that goes back. On a `delivered` order it is only the rest above the price.
+     */
     refund: CheckoutRefund | null;
 };
 
@@ -1128,7 +1131,7 @@ export type CheckoutPayment = {
      */
     status: string;
     /**
-     * `order`, `quick` (an amount of the offer) or `none`.
+     * `order`, `quick` (an amount of the offer) or `none`. With `quick` the energy goes to the wallet that paid.
      */
     mode?: string;
     amountSun: string;

@@ -381,7 +381,7 @@ export const listApiKeys = <ThrowOnError extends boolean = false>(options: Optio
 /**
  * Current offer
  *
- * Beta. The pay-to address and the ready-made amounts of this moment. Send exactly one of the listed amounts to `payTo` from your own wallet and the energy goes to the sending address. To send energy to another address, or to lock a price, create an order. Limit: 60 requests per minute per IP address.
+ * Beta. The pay-to address and the ready-made amounts of this moment. Send one of the listed amounts to `payTo` from your own wallet and the energy goes to the sending address. Send the exact amount. A small difference often still buys energy, but only for the wallet that paid. Otherwise staff send the TRX back by hand. To send energy to another address, or to lock a price, create an order. Limit: 60 requests per minute per IP address.
  */
 export const getCheckoutOffer = <ThrowOnError extends boolean = false>(options: Options<GetCheckoutOfferData, ThrowOnError>): RequestResult<GetCheckoutOfferResponses, GetCheckoutOfferErrors, ThrowOnError> => options.client.get<GetCheckoutOfferResponses, GetCheckoutOfferErrors, ThrowOnError>({ url: '/energy_shop/public/offer', ...options });
 
@@ -409,7 +409,7 @@ export const quoteCheckout = <ThrowOnError extends boolean = false>(options: Opt
 /**
  * Create an order
  *
- * Beta. Locks a price until `expiresAt`. Send exactly `amountTrx` to `payTo` before then, from your own wallet and not from an exchange. A wrong or late amount is not delivered; staff refund it to the sending wallet.
+ * Beta. Locks a price until `expiresAt`. Send exactly `amountTrx` to `payTo` before then, from your own wallet and not from an exchange. Send the exact amount. A small difference often still buys energy, but only for the wallet that paid. Otherwise staff send the TRX back by hand. A late payment brings no energy.
  *
  * Send a random UUID as `idempotencyKey` and save it first. When the result is unclear, repeat the same request: it returns the same order and token. Without a key a repeat creates a second order. An unpaid order costs nothing and expires on its own. Limits per IP address: 3 unpaid orders at a time, 50 new orders a day and 10 requests per minute.
  */

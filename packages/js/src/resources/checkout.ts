@@ -67,7 +67,8 @@ export class Checkout {
 
   /**
    * Locks a price until `order.expiresAt`. Then send exactly `order.amountTrx` to `order.payTo`, from your own wallet and
-   * not from an exchange. A wrong or late amount is not delivered; staff refund it. Save `accessToken`.
+   * not from an exchange. A small difference often still buys energy, but only for the wallet that paid. Otherwise staff
+   * send the TRX back by hand. Save `accessToken`.
    *
    * `order.energyAmount` is what you pay for. It can be higher than what you asked for, never lower.
    *

@@ -25,7 +25,7 @@ For one transfer you need no account, no API key and no package. One TRX payment
 | In the browser | `https://dash.tronergy.io/buy#from=SENDER&to=RECEIVER` opens the shop with both addresses filled in |
 | In your code | The [API for orders without an account](https://docs.tronergy.io/docs/guides/energy-without-account) |
 
-`SENDER` is the wallet that sends the USDT and gets the energy. Before you pay, compare the pay address with the payment page on dash.tronergy.io. Pay the exact amount once, from your own wallet and not from an exchange. Do not send the USDT before the energy is there; it then stays for one hour. No step needs a private key or a seed phrase.
+`SENDER` is the wallet that sends the USDT and gets the energy. Before you pay, compare the pay address with the payment page on dash.tronergy.io. Pay the exact amount once, from your own wallet and not from an exchange. Do not send the USDT before the energy is there; then send the USDT within 50 minutes. No step needs a private key or a seed phrase.
 
 A prompt to copy and every step: [Order energy with an AI assistant](https://tronergy.io/order-energy-with-ai).
 

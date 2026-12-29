@@ -25,7 +25,7 @@ curl "https://apiv2.tronergy.io/api/relayer_tron/public/rate?energy=65000"
 | 浏览器 | `https://dash.tronergy.io/buy#from=SENDER&to=RECEIVER` 会打开已填好两个地址的购买页面 |
 | 你的代码 | [免账户下单的 API](https://docs.tronergy.io/zh/docs/guides/energy-without-account) |
 
-`SENDER` 是发送地址：它转出 USDT，能量也到这里。`RECEIVER` 是收 USDT 的接收地址。付款前，请核对 TRX 收款地址与 dash.tronergy.io 付款页面上的地址是否一致。用自己的钱包一次付清准确金额，不要从交易所付款。能量到账之前不要转出 USDT；到账后有效 1 小时。整个过程不需要私钥或助记词。
+`SENDER` 是发送地址：它转出 USDT，能量也到这里。`RECEIVER` 是收 USDT 的接收地址。付款前，请核对 TRX 收款地址与 dash.tronergy.io 付款页面上的地址是否一致。用自己的钱包一次付清准确金额，不要从交易所付款。能量到账之前不要转出 USDT；到账后请在 50 分钟内转出。整个过程不需要私钥或助记词。
 
 可复制的提示词和完整步骤：[用 AI 订购能量](https://tronergy.io/zh/order-energy-with-ai)。
 

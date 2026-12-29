@@ -50,7 +50,7 @@ const tronergy = new Tronergy({ apiKey: process.env.TRONERGY_API_KEY })
 const energy = await tronergy.usdt.requiredEnergy({ sender, recipient, amount: '25' })
 const { operationId } = await tronergy.energy.rent({ address: sender, energy }, { idempotencyKey: payoutId }) // a UUID
 await tronergy.operations.wait(operationId)
-// The energy is on the address for 1 hour. Now send the USDT with your own code.
+// The energy is on the address. Now send the USDT with your own code, within 50 minutes.
 ```
 
 - An address that holds no USDT needs about twice as much energy. `requiredEnergy` asks for the real recipient. It never returns less than 65,000, or 131,000 when the recipient holds no USDT. It throws when the transfer would fail.
@@ -106,9 +106,10 @@ const delivered = await checkout.waitForDelivery({ id: order.id, accessToken })
 
 - **Check who receives the USDT before you order.** 65,000 energy covers one USDT transfer only if that address already holds USDT. If it holds none, order `energy: 131_000`. With less, also with 70,000, the transfer burns TRX or fails with `OUT_OF_ENERGY`, and the energy is used up.
 - `recipient` is the address that gets the energy: the wallet that sends the USDT.
-- **Send the exact amount.** Do not round it.
+- **Send the exact amount.** Do not round it. A small difference often still buys energy, but only for the wallet that paid. Otherwise staff send the TRX back by hand.
 - **Pay from your own wallet, not from an exchange.** An exchange can change the amount or send it late, and a refund goes to the wallet that paid.
-- A wrong or late amount is not delivered. Our staff refund it by hand.
+- A late payment brings no energy. Staff send the TRX back by hand.
+- When more was paid than the price, `refund` can be filled in on a `delivered` order: it is only the rest.
 - The SDK never pays for you. `createOrder` is safe to repeat with the same `idempotencyKey`: it returns the same order and token. The key protects the order and not your TRX transfer, so save the signed transaction before you send it, and never sign a second one for the same order.
 - `reportPayment` never pays either. We find an exact payment without it too, but it can be faster, and only with it the order shows a payment of a wrong amount.
 - `order.energyAmount` is the energy you pay for. It can be higher than what you asked for, so check it and `order.amountTrx` before you pay.

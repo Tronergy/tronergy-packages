@@ -40,7 +40,7 @@ Create an API key at https://dash.tronergy.io and enter it in a **Tronergy API**
 
 1. **Rent Energy** for the wallet that sends the USDT. 65,000 energy covers one transfer to an address that already holds USDT, 131,000 one to an address that does not.
 2. **Wait** a few seconds, then **Get Operation** with the `operationId`. Repeat until `status` is `completed`.
-3. Send the USDT with your own wallet or payout system within the hour.
+3. Send the USDT with your own wallet or payout system within 50 minutes.
 
 Decide what happens if the status is `failed`: stop the payout, or continue and burn TRX. Rented energy does not cover bandwidth, so keep a little TRX or free bandwidth on the sending address.
 

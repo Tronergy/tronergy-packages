@@ -43,7 +43,7 @@ ENERGY_TOLERANCE = 0.995
 def rent_energy_for_payout(
     tronergy: Tronergy, tron: Tron, sender: str, recipient: str, amount: str, rental_key: str
 ) -> None:
-    """Rent the energy for one transfer and return when it is on the sender's address. It stays there for 1 hour."""
+    """Rent the energy for one transfer and return when it is on the sender's address. Send within 50 minutes."""
     energy = tronergy.usdt_transfer_energy(sender, recipient, amount)
     rental = tronergy.rent_energy(sender, energy, idempotency_key=rental_key)
     operation = tronergy.wait_for_operation(rental.operation_id, timeout=90)

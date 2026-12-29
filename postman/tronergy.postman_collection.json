@@ -907,13 +907,13 @@
                 },
                 {
                   "key": "direction",
-                  "value": "refund",
+                  "value": "usage",
                   "description": "Leave out for all.",
                   "disabled": true
                 },
                 {
                   "key": "status",
-                  "value": "posted",
+                  "value": "committed",
                   "description": "`inflight` is a hold for a running relay, `committed` and `posted` are final, `void` is a released hold.",
                   "disabled": true
                 },
@@ -964,13 +964,13 @@
                     },
                     {
                       "key": "direction",
-                      "value": "refund",
+                      "value": "usage",
                       "description": "Leave out for all.",
                       "disabled": true
                     },
                     {
                       "key": "status",
-                      "value": "posted",
+                      "value": "committed",
                       "description": "`inflight` is a hold for a running relay, `committed` and `posted` are final, `void` is a released hold.",
                       "disabled": true
                     },
@@ -1033,7 +1033,7 @@
                 },
                 {
                   "key": "status",
-                  "value": "confirming,reserved",
+                  "value": "pending,confirming",
                   "description": "One or more statuses, separated by commas.",
                   "disabled": true
                 },
@@ -1090,7 +1090,7 @@
                     },
                     {
                       "key": "status",
-                      "value": "confirming,reserved",
+                      "value": "pending,confirming",
                       "description": "One or more statuses, separated by commas.",
                       "disabled": true
                     },

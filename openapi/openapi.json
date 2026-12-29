@@ -2080,7 +2080,7 @@
           "Checkout"
         ],
         "summary": "Current offer",
-        "description": "Beta. The pay-to address and the ready-made amounts of this moment. Send exactly one of the listed amounts to `payTo` from your own wallet and the energy goes to the sending address. To send energy to another address, or to lock a price, create an order. Limit: 60 requests per minute per IP address.",
+        "description": "Beta. The pay-to address and the ready-made amounts of this moment. Send one of the listed amounts to `payTo` from your own wallet and the energy goes to the sending address. Send the exact amount. A small difference often still buys energy, but only for the wallet that paid. Otherwise staff send the TRX back by hand. To send energy to another address, or to lock a price, create an order. Limit: 60 requests per minute per IP address.",
         "security": [],
         "responses": {
           "200": {
@@ -2195,7 +2195,7 @@
           "Checkout"
         ],
         "summary": "Create an order",
-        "description": "Beta. Locks a price until `expiresAt`. Send exactly `amountTrx` to `payTo` before then, from your own wallet and not from an exchange. A wrong or late amount is not delivered; staff refund it to the sending wallet.\n\nSend a random UUID as `idempotencyKey` and save it first. When the result is unclear, repeat the same request: it returns the same order and token. Without a key a repeat creates a second order. An unpaid order costs nothing and expires on its own. Limits per IP address: 3 unpaid orders at a time, 50 new orders a day and 10 requests per minute.",
+        "description": "Beta. Locks a price until `expiresAt`. Send exactly `amountTrx` to `payTo` before then, from your own wallet and not from an exchange. Send the exact amount. A small difference often still buys energy, but only for the wallet that paid. Otherwise staff send the TRX back by hand. A late payment brings no energy.\n\nSend a random UUID as `idempotencyKey` and save it first. When the result is unclear, repeat the same request: it returns the same order and token. Without a key a repeat creates a second order. An unpaid order costs nothing and expires on its own. Limits per IP address: 3 unpaid orders at a time, 50 new orders a day and 10 requests per minute.",
         "security": [],
         "requestBody": {
           "required": true,
@@ -5095,7 +5095,7 @@
           },
           "status": {
             "type": "string",
-            "description": "`received`, `matched`, `funded`, `dispatched`, `delivered`, `delivery_failed`, `outcome_unknown` or `credited`. `delivered`: the energy is on the address. `credited`: not delivered, staff refund the payment. New values can be added."
+            "description": "`received`, `matched`, `funded`, `dispatched`, `delivered`, `delivery_failed`, `outcome_unknown` or `credited`. `delivered`: the energy is on the address. `credited`: not delivered, staff send the TRX back by hand. New values can be added."
           },
           "creditReason": {
             "type": "string",
@@ -5201,6 +5201,7 @@
           "refund": {
             "type": "object",
             "nullable": true,
+            "description": "The TRX that goes back. On a `delivered` order it is only the rest above the price.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/CheckoutRefund"
@@ -5257,7 +5258,7 @@
           },
           "mode": {
             "type": "string",
-            "description": "`order`, `quick` (an amount of the offer) or `none`."
+            "description": "`order`, `quick` (an amount of the offer) or `none`. With `quick` the energy goes to the wallet that paid."
           },
           "amountSun": {
             "type": "string"

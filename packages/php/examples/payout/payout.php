@@ -45,7 +45,7 @@ const EXPIRY_MARGIN_MS = 15 * 60_000;
 // The energy a rental gives moves slightly with the network's total stake.
 const ENERGY_TOLERANCE = 0.995;
 
-/** Rents the energy for one transfer and returns when it is on the sender's address. It stays there for 1 hour. */
+/** Rents the energy for one transfer and returns when it is on the sender's address. Send within 50 minutes. */
 function rentEnergyForPayout(
     Tronergy $tronergy,
     Tron $tron,
