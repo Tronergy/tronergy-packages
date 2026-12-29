@@ -250,7 +250,7 @@ These are secrets. Keep them in the secret settings of your server, never in a b
 - The server writes the payout to the table before it rents or sends anything. The same ID with the same recipient and amount returns the saved payout. With other values the answer is 409.
 - After a crash it never pays by itself. A payout with a saved `txID` is looked up on the blockchain and becomes `sent` or `check`. One without a `txID` becomes `check`. A person has to look at each `check`.
 - Several copies of the server can run. One at a time pays from the wallet, under a Postgres lock. If the connection with the lock is lost before the `txID` is saved, nothing is sent. If it is lost later, that one transfer can still go out, and another copy can already start the next payout. No payout is sent twice.
-- Use the direct address of the database. A connection pooler in transaction mode breaks the lock.
+- `DATABASE_URL` must be the direct address of the database, not a connection pooler. Some hosts show the pooler address first. A pooler in transaction mode breaks the lock: payouts can then stay at `started`. The server does not notice this.
 - The table is now the only protection. Do not empty it, do not go back to files, and after restoring an old backup compare it with the blockchain before you send again.
 - `HOST` is `127.0.0.1`. Use `HOST=0.0.0.0` only behind HTTPS, because each request carries the token.
 

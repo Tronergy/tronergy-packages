@@ -6,7 +6,7 @@
 // read       one payout, or undefined
 // save       a new status. In Postgres a payout that is `sent`, `failed` or `check` never changes again
 // whileLocked  runs one payout at a time for one sender wallet. Only the `saveTxID` it hands over allows a broadcast
-// takeOver   payouts that a stopped server left behind. `active` are the IDs this server is still working on
+// takeOver   payouts that a stopped server left behind. `isActive` says whether this server is still working on an ID
 import { randomInt } from 'node:crypto'
 import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -20,7 +20,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
  * @property {(id: string) => Promise<Payout | undefined>} read
  * @property {Save} save
  * @property {<Result>(task: (saveTxID: Save) => Promise<Result>) => Promise<Result>} whileLocked
- * @property {(active: string[]) => Promise<Payout[]>} takeOver
+ * @property {(isActive: (id: string) => boolean) => Promise<Payout[]>} takeOver
  */
 
 /** @param {unknown} error */
@@ -184,16 +184,20 @@ export async function openPostgres({ url, sender, oldFolder }) {
           .catch(() => client.end().catch(() => {}))
       }
     },
-    async takeOver(active) {
+    async takeOver(isActive) {
       await connect()
+      // A payout is active before its row exists. So ask only after reading the rows: a list from before the query
+      // could miss a payout that arrived in between, and this server would stop its own work.
+      const own = await pool.query(`SELECT id FROM tronergy_payouts WHERE owner = $1 AND ${UNFINISHED}`, [owner])
+      const left = own.rows.map(({ id }) => id).filter((id) => !isActive(id))
       const { rows } = await pool.query(
         `UPDATE tronergy_payouts
          SET owner = $1, updated_at = now(),
            status = CASE WHEN tx_id IS NULL THEN 'check' ELSE status END,
            error = CASE WHEN tx_id IS NULL THEN 'STOPPED' ELSE error END
-         WHERE ${UNFINISHED} AND CASE WHEN owner = $1 THEN id <> ALL ($2::uuid[]) ELSE pg_try_advisory_xact_lock(owner) END
+         WHERE ${UNFINISHED} AND CASE WHEN owner = $1 THEN id = ANY ($2::uuid[]) ELSE pg_try_advisory_xact_lock(owner) END
          RETURNING ${COLUMNS}`,
-        [owner, active],
+        [owner, left],
       )
       return rows.map(toPayout)
     },

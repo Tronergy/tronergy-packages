@@ -252,6 +252,33 @@ test('Postgres: two servers pay one after the other from one wallet', async () =
   assert.equal(broadcasts().length, 4)
 })
 
+test('Postgres: questions while new payouts arrive never stop a payout of the same server', async () => {
+  const { url: DATABASE_URL } = await newDatabase()
+  const server = await startServer({ DATABASE_URL, RECEIPT_TIMEOUT_MS: '600000' })
+  // Many arrive, because the danger is the moment of the insert. Each payment takes 2 seconds, so only the first ones
+  // are followed to their transfer.
+  const payouts = Array.from({ length: 300 }, () => newPayout('0.1'))
+  const followed = payouts.slice(0, 5)
+  let isAsking = true
+  const askers = Array.from({ length: 8 }, async () => {
+    while (isAsking) await fetch(`${server.url}/payouts/${randomUUID()}`, { headers: { authorization: `Bearer ${TOKEN}` } })
+  })
+  try {
+    for (const payout of payouts) assert.equal((await server.order(payout)).http, 202)
+    for (const { id } of followed) assert.equal((await server.reaches(id, 'broadcast', 'check', 'failed')).status, 'broadcast')
+    for (const { id } of payouts) {
+      const { status, error } = await server.read(id)
+      assert.ok(['started', 'sending', 'broadcast'].includes(status), `${status} ${error}`)
+    }
+  } finally {
+    isAsking = false
+    await Promise.all(askers)
+  }
+  const sent = new Set(broadcasts().map(({ body }) => body.txID))
+  for (const { id } of followed) assert.ok(sent.has((await server.read(id)).txID))
+  assert.equal(sent.size, broadcasts().length)
+})
+
 test('Postgres: a server that starts leaves the payout of a running server alone', async () => {
   const { url: DATABASE_URL } = await newDatabase()
   const server = await startServer({ DATABASE_URL })

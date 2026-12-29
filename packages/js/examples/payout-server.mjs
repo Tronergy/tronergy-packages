@@ -5,6 +5,7 @@
 // WARNING: without DATABASE_URL the only record of a payout is a file in PAYOUT_DIR. The disk must stay. If your host
 // gives the app a new disk and the same payout is ordered again, the USDT is sent a second time. App hosts often
 // replace the disk at each release: set DATABASE_URL to a Postgres database there.
+// DATABASE_URL must be the direct address of the database, not a connection pooler.
 //
 // Runs on TRON mainnet: it moves real USDT and spends real TRX from your Tronergy balance. That balance is prepaid and
 // can not be withdrawn.
@@ -155,7 +156,7 @@ let recovery
 /** Payouts that a stopped server left behind. It looks for their transfers, but never pays. */
 function recover() {
   recovery ??= store
-    .takeOver(active)
+    .takeOver((id) => active.includes(id))
     .then((payouts) => {
       for (const payout of payouts.filter(({ txID }) => txID)) {
         active.push(payout.id)

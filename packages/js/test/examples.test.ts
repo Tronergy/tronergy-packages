@@ -7,7 +7,8 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterEach, describe, expect, test } from 'vitest'
+import { type MockNode, startMockNode } from 'tron-mock-node'
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import { FAILING_ADDRESS, RECIPIENT, TEST_KEY, TEST_WALLET, useMockApi } from './mock.js'
 
 const mock = useMockApi()
@@ -135,6 +136,13 @@ test('telegram-bot.mjs answers /price', async () => {
 })
 
 describe('payout-server.mjs', () => {
+  // Not the public TRON node: it blocks an address for some seconds after too many requests.
+  let tron: MockNode
+  beforeAll(async () => {
+    tron = await startMockNode({ accounts: { [TEST_WALLET.address]: { usdt: '1000' }, [RECIPIENT]: { usdt: '1' } } })
+  })
+  afterAll(() => tron.close())
+
   const authorization = 'Bearer a long random text'
   const freePort = () =>
     new Promise<number>((done) => {
@@ -147,8 +155,11 @@ describe('payout-server.mjs', () => {
   async function startServer(privateKey = TEST_WALLET.privateKey) {
     const [port, nodePort] = [await freePort(), await freePort()]
     const folder = mkdtempSync(join(tmpdir(), 'tronergy-js-payouts-'))
-    // Passes requests on to a TRON node, but keeps every broadcast.
-    start(fileURLToPath(new URL('../../../tests/no-broadcast-node.mjs', import.meta.url)), { PORT: String(nodePort) })
+    // Passes requests on to the mock node, but keeps every broadcast.
+    start(fileURLToPath(new URL('../../../tests/no-broadcast-node.mjs', import.meta.url)), {
+      PORT: String(nodePort),
+      TRON_UPSTREAM: tron.url,
+    })
     const node = `http://127.0.0.1:${nodePort}`
     await until(() => fetch(`${node}/__broadcasts`).catch(() => undefined))
     const { output } = example('payout-server.mjs', {
