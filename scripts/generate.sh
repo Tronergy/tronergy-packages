@@ -21,6 +21,8 @@ rm -rf packages/python/src/tronergy/generated packages/php/lib/Generated
 mkdir -p packages/python/src/tronergy packages/php/lib
 cp -R "$OUT/python/tronergy/generated" packages/python/src/tronergy/generated
 cp -R "$OUT/php/lib" packages/php/lib/Generated
+# Guzzle 8 has no Utils::jsonEncode any more. PHP's own function works with Guzzle 7 and 8.
+perl -pi -e 's/\\GuzzleHttp\\Utils::jsonEncode\((.*)\);$/\\json_encode($1, \\JSON_THROW_ON_ERROR);/' packages/php/lib/Generated/Api/*.php
 rm -rf packages/python/src/tronergy/generated/docs packages/python/src/tronergy/generated/test
 
 node scripts/postman.mjs

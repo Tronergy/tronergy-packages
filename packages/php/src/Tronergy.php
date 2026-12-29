@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace Tronergy;
 
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Exception\TransferException;
+use GuzzleHttp\HandlerStack;
+use Psr\Http\Message\RequestInterface;
 use Tronergy\Generated\Api\BalanceApi;
 use Tronergy\Generated\Api\OperationsApi;
 use Tronergy\Generated\Api\PricingApi;
@@ -54,8 +58,12 @@ final class Tronergy
         float $timeoutSeconds = 30.0,
         private readonly int $maxRetries = 2,
     ) {
-        $this->http = new Client(['timeout' => $timeoutSeconds, 'allow_redirects' => false]);
-        $this->configuration = (new Configuration())->setHost($baseUrl)->setUserAgent('tronergy-php/1.0.3');
+        $this->http = new Client([
+            'handler' => self::handler(),
+            'timeout' => $timeoutSeconds,
+            'allow_redirects' => false,
+        ]);
+        $this->configuration = (new Configuration())->setHost($baseUrl)->setUserAgent('tronergy-php/1.0.4');
         if ($apiKey !== null) {
             $this->configuration->setApiKey('x-api-key', $apiKey);
         }
@@ -293,6 +301,25 @@ final class Tronergy
                 self::sleep(min(self::retryAfter($error) ?? 0.5 * 2 ** $attempt, self::MAX_RETRY_DELAY_SECONDS));
             }
         }
+    }
+
+    /**
+     * Every error here means that no complete answer arrived. Guzzle 7 and 8 have different classes for that, and some
+     * carry the status 200 of the unfinished answer. The generated classes understand a ConnectException from both.
+     */
+    private static function handler(): callable
+    {
+        $stack = HandlerStack::create();
+        $stack->push(
+            static fn (callable $next): callable => static fn (RequestInterface $request, array $options) => $next(
+                $request,
+                $options,
+            )->otherwise(static fn (mixed $error) => throw $error instanceof TransferException
+                ? new ConnectException($error->getMessage(), $request, $error)
+                : $error),
+        );
+
+        return $stack;
     }
 
     private static function retryAfter(ApiException $error): ?float

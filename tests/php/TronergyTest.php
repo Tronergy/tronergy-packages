@@ -173,7 +173,7 @@ final class TronergyTest extends TestCase
     /** @return list<array{string}> */
     public static function slowAnswers(): array
     {
-        return [['hang'], ['body']];
+        return [['hang'], ['body'], ['cut']];
     }
 
     public function testTooSmallARental(): void

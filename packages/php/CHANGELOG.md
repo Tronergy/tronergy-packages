@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.4
+
+- Works with Guzzle 8 as well as Guzzle 7, and with `guzzlehttp/psr7` 3 as well as 2. Guzzle 8 needs version 3.
+- An answer that stops halfway, also by the timeout, is a `NETWORK_ERROR` and is tried again, with both versions of Guzzle.
+- Text that is not UTF-8 in a request now gives PHP's `JsonException`, not Guzzle's `InvalidArgumentException`.
+
 ## 1.0.3
 
 - The README says how much energy a USDT transfer needs and what it burns without energy. Nothing in the code changed.

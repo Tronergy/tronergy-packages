@@ -48,10 +48,13 @@ echo '== PHP'
 docker build -q -t tronergy-php-test tests/php > /dev/null
 docker run --rm -v "$PWD:/work" -w /work/tests/php -e MOCK_API=http://host.docker.internal:4010/api \
   --add-host=host.docker.internal:host-gateway tronergy-php-test sh -euc '
-    rm -rf vendor/tronergy && composer install -q --no-interaction
-    vendor/bin/phpunit --colors=never TronergyTest.php
+    for guzzle in 7 8; do
+      rm -rf vendor/tronergy && composer update -q --no-interaction -W --with "guzzlehttp/guzzle:^$guzzle"
+      composer show guzzlehttp/guzzle | grep "^versions"
+      vendor/bin/phpunit --colors=never TronergyTest.php
+    done
     vendor/bin/phpstan analyse --no-progress --memory-limit=1G --error-format=raw
-    COMPOSER_ROOT_VERSION=1.0.3 composer validate --strict -d ../../packages/php'
+    COMPOSER_ROOT_VERSION=1.0.4 composer validate --strict -d ../../packages/php'
 
 echo '== Cost comparison example'
 node --test tests/compare-energy-cost.test.mjs
