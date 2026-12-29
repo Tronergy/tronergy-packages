@@ -84,6 +84,7 @@ npx skills add Tronergy/tronergy-packages --skill tronergy --agent cursor -y
 
 - [Add Tronergy as a second energy provider](https://docs.tronergy.io/docs/guides/second-provider): keep your current provider and never pay twice for the same energy.
 - [Rent energy before each payout](https://docs.tronergy.io/docs/guides/payouts): for a server that already sends USDT.
+- [A payout server in JavaScript](packages/js#the-payout-server): an example to read and to test before you use real money. **Without `DATABASE_URL` its disk must stay**, or the same payout can be sent twice. Its secrets, `TRONERGY_API_KEY`, `SENDER_PRIVATE_KEY`, `PAYOUT_TOKEN`, `DATABASE_URL` and `TRONERGY_WEBHOOK_SECRET`, belong only on the server.
 - [Add USDT sends without TRX to your wallet](https://docs.tronergy.io/docs/guides/wallet-integration): what runs in the app, on your server and at Tronergy.
 - [Let an AI agent buy TRON energy](https://docs.tronergy.io/docs/guides/ai-agent-energy): the agent pays with one TRX transfer from its own wallet, inside spending limits in your code. The code is in [examples/agent-energy](examples/agent-energy).
 - [Test your code on your own computer](https://docs.tronergy.io/docs/guides/test-on-your-computer): uses the stand-in from this repository and spends no TRX.
@@ -139,6 +140,7 @@ Never edit `packages/js/src/generated`, `packages/python/src/tronergy/generated`
 - `tests/mock-api.mjs` is a stand-in for the API that answers with the fixtures and refuses requests `openapi.json` does not allow. All SDKs are tested against it.
 - `tests/mock-energy-shop.mjs` adds the [energy orders without an account](https://docs.tronergy.io/docs/guides/energy-without-account) to that stand-in, with fixed example prices. `examples/agent-energy/keyless-energy.ts` is the code from that guide, and the other `.ts` files there are the code from the guide for AI agents, all unchanged. Copy them again when a guide changes.
 - `tests/no-broadcast-node.mjs` passes requests on to a TRON node but keeps every broadcast.
+- `tests/payout-server.test.mjs` stops the JavaScript payout server, its database connection and its disk at the worst moments, with [tron-mock-node](https://github.com/Tronergy/tron-mock-node) and Postgres in a container.
 - `packages/js/test` holds the tests of the JavaScript package. `tests/js-package.test.mjs` packs it and uses it with `import`, `require`, TypeScript and `npx`.
 - `tests/install.test.mjs` builds the release files and runs the install commands of the READMEs with them in clean containers. With `INSTALL_FROM=registry` it runs the exact commands.
 - The public price endpoints are read live.

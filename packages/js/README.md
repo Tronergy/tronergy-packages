@@ -237,6 +237,33 @@ Add `--json` for programs. The tool only reads. It never places an order. To com
 
 To try them without paying, [run the stand-in for the API on your computer](https://docs.tronergy.io/docs/guides/test-on-your-computer?utm_source=npm&utm_medium=package&utm_campaign=js-sdk) and set `TRONERGY_API_URL` to its address.
 
+### The payout server
+
+> **Without `DATABASE_URL` the disk must stay.** The only record of a payout is then a file. If your host gives the app a new disk and the same payout is ordered again, the USDT is sent a second time. On an app host, set `DATABASE_URL` to a Postgres database.
+
+Made by Tronergy, MIT licence. This is an example: read it, and test it before you use real money. We tested it on our own computer with a stand-in for the API, a mock TRON node and Postgres 16. We did not test it on Replit or Lovable. It spends your Tronergy balance, which is prepaid and cannot be withdrawn.
+
+Copy [payout-server.mjs](examples/payout-server.mjs) and [payout-store.mjs](examples/payout-store.mjs) into one folder, and run `npm install tronergy tronweb express pg` there.
+
+These are secrets. Keep them in the secret settings of your server, never in a browser, an app or a repository: `TRONERGY_API_KEY`, `SENDER_PRIVATE_KEY`, `PAYOUT_TOKEN`, `DATABASE_URL`, `TRONERGY_WEBHOOK_SECRET`.
+
+- The server writes the payout to the table before it rents or sends anything. The same ID with the same recipient and amount returns the saved payout. With other values the answer is 409.
+- After a crash it never pays by itself. A payout with a saved `txID` is looked up on the blockchain and becomes `sent` or `check`. One without a `txID` becomes `check`. A person has to look at each `check`.
+- Several copies of the server can run. One at a time pays from the wallet, under a Postgres lock. If the connection with the lock is lost before the `txID` is saved, nothing is sent. If it is lost later, that one transfer can still go out, and another copy can already start the next payout. No payout is sent twice.
+- Use the direct address of the database. A connection pooler in transaction mode breaks the lock.
+- The table is now the only protection. Do not empty it, do not go back to files, and after restoring an old backup compare it with the blockchain before you send again.
+- `HOST` is `127.0.0.1`. Use `HOST=0.0.0.0` only behind HTTPS, because each request carries the token.
+
+Try it without paying. You need git, Docker and a current Node.js 22, 24 or 26:
+
+```sh
+git clone https://github.com/Tronergy/tronergy-packages.git && cd tronergy-packages
+npm ci && npm ci --prefix packages/js && npm --prefix packages/js run build
+node --test tests/payout-server.test.mjs
+```
+
+The test starts everything itself. It also shows the danger: with files and a new disk, the same payout is sent twice.
+
 ## Coming from 1.x
 
 | 1.x                                                                               | 2.0                                                                     |
