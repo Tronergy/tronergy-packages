@@ -7,9 +7,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { TronWeb, utils } from 'tronweb'
 import { TEST_WALLET, WALLET_WITHOUT_ENERGY } from './mock-api.mjs'
 
 const RECIPIENT = 'TJRabPrwbZy45sbavfcjinPJC18kjpRTv8'
+const OTHER_ADDRESS = 'TFSKZ2g1YSvcZPKirGjN8m3xEus47MpCta'
 const API_PORT = 4010
 const NODE_PORT = 4011
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -45,7 +47,7 @@ const recipes = {
   python: (values) =>
     start(
       'uv',
-      ['run', '-q', '--isolated', '--no-project', '-p', '3.12', '--with', './packages/python', '--with', 'tronpy==0.8.0',
+      ['run', '-q', '--isolated', '--no-project', '-p', '3.12', '--with', './packages/python', '--with', 'tronpy[offline]==0.8.0',
         'python', 'packages/python/examples/payout/payout.py'],
       { cwd: ROOT, env: { ...process.env, ...environment('127.0.0.1', values) } },
     ),
@@ -84,6 +86,17 @@ for (const [language, run] of Object.entries(recipes)) {
     assert.equal(BigInt(`0x${call.data.slice(-64)}`), 1_500_000n)
     assert.equal(broadcasts[0].signature.length, 1)
     assert.ok(!JSON.stringify(requests).includes(TEST_WALLET.privateKey))
+  })
+
+  test(`${language}: a dishonest node never gets a signature for another transfer`, async () => {
+    const [recipient, other] = [RECIPIENT, OTHER_ADDRESS].map((address) => TronWeb.address.toHex(address).slice(2).toLowerCase())
+    const { stdout, stderr, broadcasts } = await payout({ SENDER_PRIVATE_KEY: TEST_WALLET.privateKey }, { swap: [recipient, other] })
+    for (const transaction of broadcasts) {
+      assert.ok(!transaction.raw_data_hex.includes(other), `signed a transfer to ${OTHER_ADDRESS}`)
+      assert.ok(transaction.raw_data_hex.includes(recipient))
+      assert.ok(utils.transaction.txCheck(transaction), 'the signed hash is not the hash of the transfer')
+    }
+    if (broadcasts.length === 0) assert.match(stdout + stderr, /does not match the approved intent/)
   })
 
   test(`${language}: stops when the energy does not arrive`, async () => {

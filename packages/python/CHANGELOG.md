@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3
+
+- Security, only `examples/payout/payout.py`: the example signed the hash that the TRON node returned, so a dishonest node could get a signature for a transfer to another address. It now builds the transfer and its hash itself, with `tronpy[offline]`. If you copied this example, or your own code calls `.build().sign(key)` with tronpy, change it the same way. Nothing in the package code changed.
+
 ## 1.0.2
 
 - The homepage in the package data is https://tronergy.io. Nothing in the code changed.

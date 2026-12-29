@@ -1,6 +1,6 @@
 """Rents energy, waits for it, then sends USDT with your own signing code. Runs on TRON mainnet and moves real funds.
 
-Install tronergy as its README says, then: pip install tronpy      (tronpy 0.8 needs Python 3.11)
+Install tronergy as its README says, then: pip install "tronpy[offline]>=0.8"      (it needs Python 3.11)
 
 TRONERGY_API_KEY   your Tronergy key
 SENDER_PRIVATE_KEY the wallet that pays out. It is used here only, never sent anywhere
@@ -26,7 +26,7 @@ import time
 from pathlib import Path
 from typing import NoReturn
 
-from tronpy import Tron
+from tronpy import Contract, Tron
 from tronpy.exceptions import TransactionNotFound
 from tronpy.keys import PrivateKey
 from tronpy.providers import HTTPProvider
@@ -34,6 +34,13 @@ from tronpy.providers import HTTPProvider
 from tronergy import USDT_CONTRACT, Tronergy, TronergyError, to_usdt_units
 
 FEE_LIMIT_SUN = 30_000_000
+TRANSFER_ABI = [
+    {
+        "type": "function",
+        "name": "transfer",
+        "inputs": [{"name": "to", "type": "address"}, {"name": "value", "type": "uint256"}],
+    }
+]
 # Public nodes can be minutes behind each other.
 EXPIRY_MARGIN_MS = 15 * 60_000
 # The energy a rental gives moves slightly with the network's total stake.
@@ -100,13 +107,17 @@ def next_record(tron: Tron, folder: Path, payout_id: str, payout: dict) -> Path:
 
 
 def send_usdt(tron: Tron, key: PrivateKey, payout: dict, record: Path) -> str:
-    """Your existing payout code goes here. This one uses tronpy. Keep the order: sign, record, broadcast."""
+    """Your existing payout code goes here. This one uses tronpy. Keep the order: sign, record, broadcast.
+
+    The transfer is built on this computer. After a plain build(), sign() signs the hash that the node returned, and
+    a dishonest node can return the hash of a transfer to its own address. Here it only gives the ID of a recent block.
+    """
     transaction = (
-        tron.get_contract(USDT_CONTRACT)
+        Contract(USDT_CONTRACT, abi=TRANSFER_ABI, client=tron)
         .functions.transfer(payout["recipient"], int(payout["units"]))
         .with_owner(payout["sender"])
         .fee_limit(FEE_LIMIT_SUN)
-        .build()
+        .build(offline=True, ref_block_id=tron.get_latest_solid_block_id())
         .sign(key)
     )
     expiration = transaction.to_json()["raw_data"]["expiration"]
@@ -120,12 +131,13 @@ def send_usdt(tron: Tron, key: PrivateKey, payout: dict, record: Path) -> str:
         file.flush()
         os.fsync(file.fileno())
     try:
-        return transaction.broadcast()["txid"]
+        tron.broadcast(transaction)
     except Exception as error:
         sys.exit(
             f"This run does not know if transfer {transaction.txid} was sent: {error}\n"
             "Do not pay in another way. Run again in 20 minutes with the same PAYOUT_ID, it never pays twice."
         )
+    return transaction.txid
 
 
 def main() -> None:

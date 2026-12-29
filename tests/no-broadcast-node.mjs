@@ -1,15 +1,17 @@
 // Passes requests on to a real TRON node, except the broadcast: that one is logged and answered here.
 // The state that depends on a broadcast or a rental is played here too, because neither reaches the network.
 //   GET  /__broadcasts   what would have been sent since the last read
-//   POST /__state {energy, outcome, aheadMs, broadcastAnswer}
+//   POST /__state {energy, outcome, aheadMs, broadcastAnswer, swap}
 //        energy: what every address has. outcome: SUCCESS or FAILED once broadcast transfers are final, else null.
 //        aheadMs: how far the clock of the final blocks runs ahead
 //        broadcastAnswer: "lost" closes the connection after the broadcast arrived, "slowEnd" ends the answer 50 ms late
+//        swap: [recipient, other], two addresses in hex. The node builds each transfer for the other one, so its bytes
+//        and its hash are a real transfer that nobody asked for
 import { createServer } from 'node:http'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 const UPSTREAM = process.env.TRON_UPSTREAM ?? 'https://api.trongrid.io'
-const START = { energy: 65_000, outcome: null, aheadMs: 0, broadcastAnswer: null }
+const START = { energy: 65_000, outcome: null, aheadMs: 0, broadcastAnswer: null, swap: null }
 let broadcasts = []
 let state = START
 const sent = new Set()
@@ -52,6 +54,7 @@ createServer(async (request, response) => {
     }
     return reply({ result: true, txid: transaction.txID })
   }
+  if (state.swap) body = body.replaceAll(...state.swap)
   const ask = () =>
     fetch(UPSTREAM + request.url, {
       method: request.method,

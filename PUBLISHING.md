@@ -5,7 +5,7 @@ Every package is released twice: as files on GitHub and in the registry of its l
 | Package | Registry | 1. GitHub release | 2. Registry |
 | --- | --- | --- | --- |
 | JavaScript | npm, `tronergy` | `npm run release js` | `gh workflow run publish.yml --ref js-v2.1.1` |
-| Python | PyPI, `tronergy` | `npm run release python` | `gh workflow run publish.yml --ref python-v1.0.2` |
+| Python | PyPI, `tronergy` | `npm run release python` | `gh workflow run publish.yml --ref python-v1.0.3` |
 | LangChain | PyPI, `langchain-tronergy` | `npm run release langchain` | `gh workflow run publish.yml --ref langchain-v0.1.1` |
 | PHP | Packagist, `tronergy/tronergy-php` | `npm run release php` | `npm run release php-packagist` |
 | n8n node | npm, `n8n-nodes-tronergy` | `npm run release n8n` | `gh workflow run publish.yml --ref n8n-v1.0.2`, but the first version by hand, see below |
