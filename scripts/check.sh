@@ -20,7 +20,7 @@ npm --prefix packages/js run -s typecheck
 npm --prefix packages/js run -s build
 npm --prefix packages/js run -s test
 npm --prefix packages/js run -s check:package
-node --test tests/js-package.test.mjs
+node --test tests/js-package.test.mjs tests/token-pay.test.mjs
 node --test tests/payout-server.test.mjs
 
 echo '== Energy orders without an account, on the stand-in'
