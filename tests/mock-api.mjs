@@ -37,6 +37,7 @@ const recorded = (name) => JSON.parse(readFileSync(new URL(`../fixtures/${name}.
 const BASE58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
 const addressToHex = (address) =>
   [...address].reduce((value, character) => value * 58n + BigInt(BASE58.indexOf(character)), 0n).toString(16).slice(0, 42)
+const receiverOf = (call) => `41${call.data.slice(32, 72)}`
 const example = (operation, status) => resolve(operation.responses[status]).content['application/json'].example
 const FIXTURE_NAMES = {
   createWebhookEndpoint: 'createWebhook',
@@ -64,12 +65,14 @@ export function startMockApi(port = 0) {
 
   function execute(operation, body) {
     const { target_address: target, energy_amount: energy } = body.payload
+    const pair = body.mode === 'token_pay' ? readPair(body.payload) : undefined
+    if (pair?.error) return { status: 400, body: { ok: false, error: pair.error, message: pair.message } }
     if (body.mode === 'delegate_energy' && energy < 32_000) return recorded('executeBelowMinimum')
     const known = operationsByKey.get(body.idempotencyKey)
     if (known) return { status: 200, body: { ...example(operation, '202'), operationId: known } }
     const id = randomUUID()
     operationsByKey.set(body.idempotencyKey, id)
-    operationsById.set(id, { reads: 0, outcome: target === FAILING_ADDRESS ? 'getOperationFailed' : 'getOperationCompleted' })
+    operationsById.set(id, { reads: 0, outcome: target === FAILING_ADDRESS ? 'getOperationFailed' : 'getOperationCompleted', pair })
     return { status: 202, body: { ...example(operation, '202'), operationId: id } }
   }
 
@@ -79,10 +82,46 @@ export function startMockApi(port = 0) {
     state.reads += 1
     const answer = recorded(state.reads === 1 ? 'getOperationPending' : state.outcome)
     answer.body.operation.id = id
+    if (state.pair) describePair(answer.body.operation, state.pair)
+    return answer
+  }
+
+  /** The two signed transfers of `token_pay`, checked as far as it is possible without a chain. */
+  function readPair({ fee_signed_tx: fee, user_signed_tx: user, fee_recipient: feeRecipient }) {
+    const [feeCall, userCall] = [fee, user].map((tx) => tx?.raw_data?.contract?.[0]?.parameter?.value)
+    if (!feeCall?.data || !userCall?.data || !fee.signature?.length || !user.signature?.length) return { error: 'TX_DECODE_FAILED', message: 'Send both transactions as the wallet signed them.' }
+    if (fee.txID === user.txID) return { error: 'TX_DECODE_FAILED', message: 'The fee and the transfer are the same transaction.' }
+    if (feeCall.owner_address !== userCall.owner_address) return { error: 'TX_DECODE_FAILED', message: 'One wallet must sign both transactions.' }
+    if (feeRecipient && receiverOf(feeCall) !== addressToHex(feeRecipient)) return { error: 'FEE_RECIPIENT_MISMATCH', message: 'The fee transaction does not pay fee_recipient.' }
+    return { feeTxId: fee.txID, userTxId: user.txID, transferFails: receiverOf(userCall) === addressToHex(FAILING_ADDRESS) }
+  }
+
+  /** A transfer to FAILING_ADDRESS fails after its fee was paid. That is the case a wallet must be able to show. */
+  function describePair(operation, { feeTxId, userTxId, transferFails }) {
+    Object.assign(operation, { mode: 'token_pay', chainDetails: null })
+    if (operation.status === 'pending') return
+    if (!transferFails) return Object.assign(operation, { txHash: userTxId, txHashSecondary: feeTxId, feePaid: true, feeTxHash: feeTxId })
+    Object.assign(operation, {
+      status: 'failed', errorCode: 'RELAY_STEP_FAILED', errorMessage: 'The fee was paid, the transfer was not sent', retryable: false, actualFee: null, actualFeeUsd: null,
+      txHash: null, txHashSecondary: feeTxId, feePaid: true, feeTxHash: feeTxId, progress: { phase: 'failed' },
+    })
+  }
+
+  function estimatePair(body) {
+    const answer = recorded('estimateTokenPay')
+    const [recipient] = body.payload.user_parameter ?? []
+    const holdsUsdt = recipient?.value !== FAILING_ADDRESS
+    const energy = 64_285 + (holdsUsdt ? 64_285 : 130_285)
+    Object.assign(answer.body, { estimatedCostNative: holdsUsdt ? '2.980000' : '4.160000', estimatedCostUsd: holdsUsdt ? '0.85000000' : '1.19000000' })
+    Object.assign(answer.body.breakdown, {
+      energyAmount: energy, requestedEnergyAmount: energy, effectiveEnergyAmount: energy, bandwidthAmount: 690, bandwidthActivationFeeSun: '0',
+      recipientActivated: true, recipientHasTokenBalance: holdsUsdt,
+    })
     return answer
   }
 
   function estimate(body) {
+    if (body.mode === 'token_pay') return estimatePair(body)
     const answer = recorded('estimateRelay')
     if (body.mode !== 'sponsored_broadcast') return answer
     const [recipient] = body.payload.parameter
@@ -94,6 +133,22 @@ export function startMockApi(port = 0) {
       effectiveEnergyAmount: holdsUsdt ? 64_285 : 130_285,
       recipientHasTokenBalance: holdsUsdt,
     })
+    return answer
+  }
+
+  /** Two transfers: the fee to the address of the app, then the transfer of the user. */
+  function constructPair(body) {
+    if (!body.feeTokenContract) return { status: 422, body: { ok: false, error: 'Missing fee token contract' } }
+    if (!body.feeAmountSun) return { status: 422, body: { ok: false, error: 'Missing fee amount' } }
+    if (!body.feeRecipient) return { status: 422, body: { ok: false, error: 'Fee payment is not available right now. Please contact support.' } }
+    const answer = constructTransfer(body)
+    const fee = constructTransfer({
+      ...body, parameter: [{ type: 'address', value: body.feeRecipient }, { type: 'uint256', value: String(body.feeAmountSun) }],
+    })
+    answer.body.unsignedTxs = [
+      { ...fee.body.unsignedTxs[0], id: 'fee_tx', label: 'Fee Payment' },
+      { ...answer.body.unsignedTxs[0], id: 'user_tx', label: 'User Transaction' },
+    ]
     return answer
   }
 
@@ -138,7 +193,7 @@ export function startMockApi(port = 0) {
     if (operation.operationId === 'executeRelay') return execute(operation, body)
     if (operation.operationId === 'getOperation') return readOperation(path.split('/').at(-1))
     if (operation.operationId === 'estimateRelay') return estimate(body)
-    if (operation.operationId === 'constructTransaction') return constructTransfer(body)
+    if (operation.operationId === 'constructTransaction') return body.mode === 'token_pay' ? constructPair(body) : constructTransfer(body)
     if (operation.operationId === 'listOperations') return listOperations(path)
     const name = FIXTURE_NAMES[operation.operationId] ?? operation.operationId
     return existsSync(new URL(`../fixtures/${name}.json`, import.meta.url))
